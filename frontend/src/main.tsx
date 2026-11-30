@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { RouterProvider } from "react-router/dom";
 import "./index.css";
+import { clienteDeConsultas } from "./api/clienteDeConsultas";
 import { roteador } from "./rotas";
 
 const elementoRaiz = document.getElementById("root");
@@ -13,6 +16,10 @@ if (elementoRaiz === null) {
 
 createRoot(elementoRaiz).render(
   <StrictMode>
-    <RouterProvider router={roteador} />
+    <QueryClientProvider client={clienteDeConsultas}>
+      <RouterProvider router={roteador} />
+      {/* O painel do cache. Só aparece em desenvolvimento; some no build de produção. */}
+      <ReactQueryDevtools initialIsOpen={false} />
+    </QueryClientProvider>
   </StrictMode>,
 );

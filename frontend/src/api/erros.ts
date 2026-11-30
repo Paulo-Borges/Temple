@@ -1,0 +1,51 @@
+import { isAxiosError } from "axios";
+import type { ProblemDetails } from "./tipos/comum";
+
+type ResumoDoProblema = Pick<ProblemDetails, "title" | "status" | "detail">;
+
+// Type guard: confere em tempo de execução se o corpo do erro tem o formato do ProblemDetails.
+function ehProblemDetails(valor: unknown): valor is ResumoDoProblema {
+  return (
+    typeof valor === "object" &&
+    valor !== null &&
+    "title" in valor &&
+    typeof valor.title === "string" &&
+    "status" in valor &&
+    typeof valor.status === "number" &&
+    (!("detail" in valor) || typeof valor.detail === "string")
+  );
+}
+
+// Transforma qualquer erro de uma chamada à API numa frase para mostrar na tela.
+export function mensagemDoErro(erro: unknown): string {
+  if (isAxiosError(erro)) {
+    // Sem resposta: a API está fora do ar, o endereço está errado ou o CORS bloqueou.
+    if (erro.response === undefined) {
+      return "Não foi possível falar com a API. Confira se ela está rodando.";
+    }
+
+    const { status } = erro.response;
+
+    if (status === 401) {
+      return "Sessão inválida ou expirada. Gere um token novo no login.";
+    }
+
+    if (status === 403) {
+      return "O seu perfil não tem permissão para ver isto.";
+    }
+
+    const corpo: unknown = erro.response.data;
+
+    if (ehProblemDetails(corpo)) {
+      return corpo.detail === undefined ? corpo.title : corpo.detail;
+    }
+
+    return `A API respondeu com o erro ${status}.`;
+  }
+
+  if (erro instanceof Error) {
+    return erro.message;
+  }
+
+  return "Erro desconhecido.";
+}

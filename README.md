@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind) e os tipos que espelham os DTOs da API; o consumo da API começa no Módulo 7. Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API e a **lista de igrejas lida da API** (Axios + TanStack Query). Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -184,7 +184,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **Oxlint** | ✅ Lint configurado |
 | **Tailwind CSS 4** | ✅ Com o plugin do Vite e as cores do Temple no `@theme` |
 | **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404 e tela de erro |
-| TanStack Query + Axios tipado | 🔜 Módulo 7 |
+| **TanStack Query 5 + Axios** | ✅ Cliente Axios com interceptor do token, cache com `staleTime` e `retry` sob medida, Devtools só em desenvolvimento |
 | React Hook Form + Zod | 🔜 Módulo 7 |
 | Vitest | 🔜 Módulo 9 |
 
@@ -258,7 +258,9 @@ Temple/
 │   ├── src/                         # main.tsx (ponto de entrada), rotas.tsx, index.css (Tailwind)
 │   │   ├── paginas/                 # uma página por rota (Inicio, Membros, 404, erro...)
 │   │   ├── components/              # layout e componentes da tela, um por arquivo
-│   │   └── api/tipos/               # tipos TypeScript espelhando os DTOs do C#
+│   │   └── api/                     # cliente Axios, cache do TanStack Query, consultas e erros
+│   │       └── tipos/               # tipos TypeScript espelhando os DTOs do C#
+│   ├── .env                         # endereço da API (vai para o Git; nada de segredo)
 │   ├── public/                      # arquivos servidos como estão (favicon)
 │   ├── index.html                   # a única página da SPA
 │   ├── vite.config.ts               # plugins do React e do Tailwind
@@ -430,6 +432,14 @@ npm install
 npm run dev
 ```
 A tela abre em **http://localhost:5173**. Os outros comandos são `npm run build` (checagem de tipos e build de produção em `dist/`) e `npm run lint` (oxlint).
+
+O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só a origem `http://localhost:5173` (seção `Cors` do `appsettings.Development.json`): se o Vite subir em outra porta porque a 5173 está ocupada, o navegador bloqueia as chamadas por CORS.
+
+Até a tela de login (Aula 7.2), o token vai num arquivo **seu**, fora do Git (o `.gitignore` ignora `*.local`). Faça o login no Swagger, copie o `token` e crie o `frontend/.env.local`:
+```
+VITE_TOKEN_DE_DESENVOLVIMENTO=cole-aqui-o-token-sem-aspas
+```
+O token vale 8 horas. Depois de mudar um arquivo `.env`, pare e suba o `npm run dev` de novo.
 
 ---
 

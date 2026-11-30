@@ -13,4 +13,16 @@ internal static class ConfiguracaoExtensions
 
         return valor;
     }
+
+        public static string[] ObterListaOpcional(this IConfiguration configuracao, string chave)
+    {
+        string[]? valores = configuracao.GetSection(chave).Get<string[]>();
+
+        if (valores is null)
+        {
+            return [];
+        }
+
+        return valores;
+    }
 }

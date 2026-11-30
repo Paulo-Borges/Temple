@@ -11,6 +11,7 @@
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
+| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1 |
 | — | [Git](#git) | — |
 
 ---
@@ -204,6 +205,66 @@
 
 **O que mudou do `react-router-dom` para o React Router 7 e 8?**
 > Na v7, tudo foi unificado no pacote `react-router`, e o `react-router-dom` ficou só como um atalho. Na v8, ele foi removido: importa-se tudo de `react-router`, menos o `RouterProvider`, que vem de `react-router/dom`. A v8 também exige React 19.2.7 ou mais novo e Node 22.22 ou mais novo, e o pacote passou a ser só ESM.
+
+---
+
+## Módulo 7: Integração Front + API
+
+### Aula 7.1: Cliente Axios tipado e TanStack Query
+
+**O que é CORS?**
+> O navegador aplica a **política de mesma origem**: uma página só lê a resposta de outra origem (protocolo + domínio + porta) se o servidor deixar. O CORS é o servidor dizendo quais origens, métodos e cabeçalhos aceita, com cabeçalhos como `Access-Control-Allow-Origin`. `localhost:5173` e `localhost:5022` já são origens diferentes, só pela porta.
+
+**O CORS protege a API?**
+> Não. Quem o aplica é o **navegador**: o Postman, o curl e outro servidor o ignoram. Ele protege o **usuário**, impedindo que um site malicioso aberto no navegador dele leia a API em nome dele. A API é protegida por autenticação e autorização (no Temple, o JWT e as *policies*). E a requisição até chega ao servidor: o navegador só esconde a resposta do JavaScript.
+
+**O que é o *preflight*?**
+> Um `OPTIONS` que o navegador manda **antes** de uma requisição que não é "simples" (com `Authorization`, com `Content-Type: application/json` ou com `PUT`/`DELETE`), perguntando se o método e os cabeçalhos são aceitos. O *preflight* não leva o token, por isso o `UseCors` vem **antes** do `UseAuthentication`: senão ele levaria 401. O `Access-Control-Max-Age` permite ao navegador guardar a resposta e não perguntar toda vez.
+
+**Por que não usar `AllowAnyOrigin()`?**
+> Pelo princípio do menor privilégio: libera-se só a origem do front, só os métodos e cabeçalhos que ele usa. Além disso, o `AllowAnyOrigin` não pode ser combinado com `AllowCredentials` (cookies). Em produção, o ideal é o front e a API no mesmo endereço, e aí nem há CORS. Outra saída em desenvolvimento é o *proxy* do Vite, que faz o navegador achar que é tudo a mesma origem.
+
+**`fetch` × Axios?**
+> O `fetch` é nativo, mas **não rejeita** a Promise num 404 ou 500 (é preciso conferir `resposta.ok`), exige o `await resposta.json()` e não tem interceptores nem `timeout` simples. O Axios rejeita nos erros HTTP, já entrega o JSON em `data`, tem `baseURL`, `timeout` e **interceptores**. O custo é uma dependência a mais.
+
+**O que é um interceptor do Axios?**
+> Uma função que roda antes de toda requisição (ou depois de toda resposta). O de requisição serve para pôr o token no `Authorization` num lugar só; o de resposta serve, por exemplo, para mandar ao login num 401 ou para renovar o token.
+
+**Por que TanStack Query, e não `useEffect` + `fetch` + `useState`?**
+> Porque o "na mão" obriga a escrever sozinho os estados de carregando e erro, o cancelamento (senão há *race condition* e `setState` em componente desmontado), o cache, a repetição em falha, a atualização ao voltar à aba e o compartilhamento do dado entre telas. O TanStack Query é um gerenciador de **estado do servidor** que faz tudo isso, e o componente fica só com a parte visual.
+
+**Estado do servidor × estado do cliente?**
+> O estado do servidor é uma **cópia** de algo que mora no backend: pode ficar velho, outra pessoa pode mudá-lo e ele precisa ser buscado. O estado do cliente é só da tela (um modal aberto, o texto de um campo). Misturar os dois num `useState` ou num Redux é a origem de muito bug; o TanStack Query cuida do primeiro, e o `useState` (ou um Context) do segundo.
+
+**O que é a *query key*?**
+> O identificador do dado no cache, como `["igrejas"]`. Duas telas com a mesma chave compartilham o mesmo dado e uma requisição só. Os parâmetros entram na chave (`["igrejas", { ativa: true }]`), e cada combinação tem o seu cache. Para atualizar depois de uma gravação, usa-se `invalidateQueries({ queryKey: ["igrejas"] })`.
+
+**`staleTime` × `gcTime`?**
+> O `staleTime` é quanto tempo o dado é considerado **fresco**: nesse tempo, a tela usa o cache e não chama a API (o padrão é 0). O `gcTime` é quanto tempo um dado que **nenhuma tela está usando** fica guardado antes de ser apagado (o padrão é 5 min). Dado velho (*stale*) ainda é mostrado na hora, enquanto a busca nova roda em segundo plano: é o *stale-while-revalidate*.
+
+**`isPending` × `isFetching` × `isLoading`?**
+> O `isPending` é "ainda não tenho dado nenhum". O `isFetching` é "há uma requisição em andamento", inclusive a atualização em segundo plano com o dado antigo na tela. O `isLoading` é a combinação dos dois: a primeira carga com requisição rodando.
+
+**Quais estados toda tela que consome API precisa tratar?**
+> Quatro: **carregando, erro, vazio e sucesso**. O erro precisa de uma mensagem útil e de um jeito de tentar de novo. Esquecer o vazio (uma lista sem itens que parece quebrada) e o erro (a tela fica carregando para sempre) é o bug mais comum.
+
+**Por que configurar o `retry`?**
+> O padrão repete 3 vezes, com espera crescente. Num 401 ou num 404, repetir não muda nada e só atrasa a mensagem em vários segundos. A regra do Temple: não repete erros 4xx (o problema é do pedido) e repete uma vez falha de rede e 5xx, que podem ser passageiros.
+
+**Para que serve o `signal` que a `queryFn` recebe?**
+> É um `AbortSignal`. Passado ao Axios (ou ao `fetch`), ele **cancela** a requisição HTTP quando ninguém mais precisa dela, como quando o usuário sai da tela antes da resposta. Evita trabalho à toa e respostas antigas chegando depois das novas.
+
+**O que é um *type guard* e por que usar um no erro da API?**
+> Uma função com retorno `valor is Tipo`: quando devolve `true`, o TypeScript passa a tratar o valor como aquele tipo. O corpo de um erro é `unknown` (pode ser um `ProblemDetails`, um HTML de um *proxy* ou nada), e o genérico do Axios (`api.get<T>`) não confere nada em tempo de execução. O *guard* confere campo por campo com `in` e `typeof`. Para validar respostas inteiras, usa-se um esquema (Zod).
+
+**Posso guardar uma chave secreta numa variável `VITE_`?**
+> Não. Tudo que começa com `VITE_` vira **texto dentro do JavaScript do build**, e qualquer um lê com F12. Segredo fica no backend. No front, só configuração pública (o endereço da API). O `.env` vai para o Git com os valores padrão; o `.env.local` fica fora (`*.local` no `.gitignore`) com os valores da máquina de cada um.
+
+**Como tipar o `import.meta.env`?**
+> Num `.d.ts`, com *declaration merging*: uma `interface ImportMetaEnv` que se junta à do Vite (por isso tem de ser `interface`, e não `type`). Com o `strictImportMetaEnv` no `ViteTypeOptions`, uma variável não declarada deixa de ser `any` e quebra o build. As opcionais ficam com `?:`, e o código confere a presença uma vez só, na inicialização.
+
+**Por que o `QueryClient` fica num `Provider` no topo do app?**
+> Porque o `QueryClientProvider` usa o Context do React: qualquer `useQuery`, em qualquer página, encontra o mesmo cache sem passar nada por props. O `QueryClient` é criado uma vez, fora dos componentes, como o roteador; criado dentro de um componente, o cache seria jogado fora a cada renderização.
 
 ---
 

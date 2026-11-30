@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using Temple.Api.Autorizacao;
 using Temple.Api.Configuracao;
 using Temple.Api.Tratamento;
@@ -20,6 +21,10 @@ OpcoesJwt opcoesJwt = new(
     audiencia: builder.Configuration.ObterObrigatorio("Jwt:Audiencia"),
     chave: builder.Configuration.ObterObrigatorio("Jwt:Chave"),
     expiracaoEmHoras: builder.Configuration.GetValue<int>("Jwt:ExpiracaoEmHoras"));
+
+// Sem a seção Cors (como em produção, com o front e a API no mesmo endereço), nenhuma outra origem é liberada.
+string[] origensDoFrontend = builder.Configuration.ObterListaOpcional("Cors:OrigensPermitidas");
+const string PoliticaDeCorsDoFrontend = "Frontend";
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString, builder.Environment.IsDevelopment(), opcoesJwt);
@@ -52,6 +57,11 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser()
         .Build())
         .AdicionarPoliticasDoTemple();
+
+builder.Services.AddCors(options => options.AddPolicy(PoliticaDeCorsDoFrontend, politica => politica
+    .WithOrigins(origensDoFrontend)
+    .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put)
+    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorGlobalDeExcecoes>();
@@ -87,6 +97,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Antes da autenticação: o preflight (OPTIONS) não leva token e é respondido aqui mesmo.
+app.UseCors(PoliticaDeCorsDoFrontend);
 
 app.UseAuthentication();
 app.UseAuthorization();
