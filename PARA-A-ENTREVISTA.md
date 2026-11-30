@@ -10,7 +10,7 @@
 
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
-| 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3 |
+| 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | — | [Git](#git) | — |
 
 ---
@@ -161,6 +161,50 @@
 **O que são *branded types*?**
 > Uma técnica para o compilador diferenciar tipos que são a mesma coisa por baixo, como `type Guid = string & { readonly __marca: "Guid" }`. Assim, uma `string` qualquer não passa onde se pede um `Guid`. Um apelido simples (`type Guid = string`) só documenta: qualquer `string` serve.
 
+### Aula 6.4: React Router, layout e rotas
+
+**Como funciona o roteamento numa SPA?**
+> Existe um único `index.html`. O roteador lê a URL e decide qual componente desenhar. Nos cliques em links, ele troca a URL com a *History API* (`history.pushState`) sem recarregar a página, e escuta o evento `popstate` para os botões voltar e avançar. O JavaScript e o estado já carregados continuam na memória.
+
+**`<Link>` × `<a href>`?**
+> O `<a href>` faz o navegador pedir a página ao servidor e recarregar a SPA inteira, perdendo o estado. O `<Link to>` gera um `<a>` de verdade (abre em nova aba, é acessível e indexável), mas cancela o recarregamento e navega pelo roteador. O `<a href>` fica só para links **externos**.
+
+**`Link` × `NavLink`?**
+> O `NavLink` é um `Link` que sabe se aponta para a página atual: o `className` (ou o `style`) pode ser uma função que recebe `{ isActive }`, e ele põe sozinho o `aria-current="page"`. Serve para menus. A prop `end` faz o link só ficar ativo no caminho exato; sem ela, o `/` ficaria ativo em todas as páginas.
+
+**O que são rotas aninhadas e o `<Outlet />`?**
+> Uma rota com `children`: o caminho da mãe entra no das filhas, e as filhas aparecem no `<Outlet />` do componente da mãe. É assim que se faz um **layout**: o cabeçalho e o menu ficam na rota mãe, não são desenhados de novo na troca de página, e só o conteúdo do `Outlet` muda.
+
+**O que é uma rota `index`?**
+> A filha que aparece no próprio endereço da mãe (em `/`, por exemplo). Funciona como a página padrão daquela seção.
+
+**Como ler um parâmetro da URL? Qual é o tipo dele?**
+> Com `useParams()`, numa rota como `membros/:id`. O tipo é `string | undefined`, porque o TypeScript não sabe em qual rota o componente está. É preciso tratar a ausência (*narrowing*) e, como tudo o que vem da URL é digitável pelo usuário, validar o formato antes de usar. Para a *query string* (`?pagina=2`), usa-se `useSearchParams()`.
+
+**Como navegar pelo código (depois de um login, por exemplo)?**
+> Com o Hook `useNavigate()`: `navigate("/membros")`, `navigate(-1)` para voltar ou `navigate("/login", { replace: true })` para trocar a entrada atual do histórico, sem deixar voltar. Para redirecionar durante a renderização, existe o componente `<Navigate to="..." />`.
+
+**Como fazer uma página 404?**
+> Com a rota `path: "*"`, que casa com qualquer endereço que nenhuma outra rota reconheceu. Como filha do layout, a 404 aparece com o cabeçalho e o menu. O roteador escolhe a rota **mais específica** (há um ranking), então o `*` só ganha quando nada mais casa, seja qual for a ordem no array.
+
+**Para que serve o `ErrorBoundary` da rota?**
+> Para não deixar a tela em branco quando um componente lança um erro: o roteador desenha o `ErrorBoundary` no lugar da rota que quebrou. O `useRouteError()` devolve `unknown`, e o *narrowing* com `isRouteErrorResponse` (erros do roteador, com `status`) e `instanceof Error` descobre o que foi lançado. A 404 (`*`) é para "não existe"; o `ErrorBoundary` é para "quebrou".
+
+**Por que dar F5 em `/membros` dá 404 em produção, e como resolver?**
+> Porque o servidor procura um arquivo `/membros`, que não existe: só existe o `index.html`. O servidor tem de devolver o `index.html` para qualquer caminho que não seja um arquivo (o *SPA fallback*), e o roteador desenha a página certa. Em desenvolvimento, o Vite já faz isso. No Nginx, é o `try_files $uri /index.html`; no IIS, uma regra de *rewrite*; no ASP.NET, o `MapFallbackToFile("index.html")`.
+
+**Data mode × Declarative mode × Framework mode (React Router 7/8)?**
+> O *Declarative* (`<BrowserRouter>` + `<Routes>` em JSX) é o clássico das versões 5 e 6. O *Data* (`createBrowserRouter([...])` + `<RouterProvider>`) define as rotas como objetos fora do React e acrescenta `loader`, `action` e `ErrorBoundary` por rota. O *Framework* acrescenta um plugin do Vite, rotas por arquivo, tipos gerados e SSR, parecido com o Next.js. Os recursos se somam de um modo para o seguinte.
+
+**Por que o roteador é criado fora dos componentes?**
+> Porque dentro de um componente ele seria recriado a cada renderização, e o histórico e o estado da navegação se perderiam. A documentação manda criar uma vez, no nível do módulo, e entregar ao `<RouterProvider>`.
+
+**Por que a busca volta vazia ao sair da página e voltar?**
+> Porque o componente da página é **desmontado** na troca de rota, e o estado dele vai junto. Para o estado sobreviver, ele tem de ficar num componente que não sai da tela (o layout), na **URL** (`useSearchParams`, que também deixa compartilhar o link já filtrado) ou num *store* global (Context, Zustand, cache do TanStack Query).
+
+**O que mudou do `react-router-dom` para o React Router 7 e 8?**
+> Na v7, tudo foi unificado no pacote `react-router`, e o `react-router-dom` ficou só como um atalho. Na v8, ele foi removido: importa-se tudo de `react-router`, menos o `RouterProvider`, que vem de `react-router/dom`. A v8 também exige React 19.2.7 ou mais novo e Node 22.22 ou mais novo, e o pacote passou a ser só ESM.
+
 ---
 
 ## Git
@@ -170,6 +214,9 @@
 
 **Por que usar `git mv` em vez de mover a pasta pelo Windows?**
 > O `git mv` já registra a mudança como renomeação, e o histórico do arquivo continua (`git log --follow`). Movendo por fora, o Git até costuma detectar a renomeação depois, mas o `git mv` deixa isso explícito.
+
+**O que significa `RM` no `git status --short`?**
+> São duas colunas: a primeira é o índice (*staged*), e a segunda é a pasta de trabalho. O `R` diz que a renomeação já está no índice (feita com `git mv`), e o `M` diz que o arquivo também foi modificado depois disso, numa mudança que ainda não foi para o índice. O `git add` leva a modificação junto.
 
 **Por que a `node_modules` e a `dist` ficam no `.gitignore`?**
 > Porque são **geradas**: a `node_modules` sai do `npm install` (ou `npm ci`), e a `dist` sai do `npm run build`. O que vai para o Git é a receita (`package.json` e `package-lock.json`), não o resultado.

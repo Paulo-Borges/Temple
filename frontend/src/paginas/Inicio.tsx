@@ -1,0 +1,97 @@
+import { useEffect, useState } from "react";
+import { CampoDeBusca } from "../components/CampoDeBusca";
+import { CartaoDeModulo } from "../components/CartaoDeModulo";
+
+type Modulo = {
+  titulo: string;
+  descricao: string;
+  caminho: string;
+};
+
+// readonly: a lista é fixa, e o TypeScript recusa push, pop ou qualquer alteração nela.
+const modulos: readonly Modulo[] = [
+  {
+    titulo: "Igrejas",
+    descricao: "A matriz e as filiais, com endereço, CNPJ e situação.",
+    caminho: "/igrejas",
+  },
+  {
+    titulo: "Membros",
+    descricao:
+      "Cadastro, cargos, aniversariantes e o alcance por igreja e por grupo.",
+    caminho: "/membros",
+  },
+  {
+    titulo: "Registros",
+    descricao: "Batismos, apresentações de crianças e certificados em PDF.",
+    caminho: "/registros",
+  },
+  {
+    titulo: "Financeiro",
+    descricao:
+      "Dízimos, ofertas, despesas, relatórios, fechamento do mês e recibos.",
+    caminho: "/financeiro",
+  },
+];
+
+// Minúsculas e sem acento: "dizimo" encontra "Dízimos".
+function normalizar(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function Inicio() {
+  const [busca, setBusca] = useState("");
+
+  // Estado derivado: calculado a cada renderização a partir da busca, sem um useState próprio.
+  const termo = normalizar(busca);
+  const modulosVisiveis = modulos.filter((modulo) =>
+    normalizar(`${modulo.titulo} ${modulo.descricao}`).includes(termo),
+  );
+
+  // Sincroniza algo de fora do React (o título da aba) com o estado.
+  // A limpeza devolve o título padrão quando a página sai da tela (troca de rota)..
+  useEffect(() => {
+    document.title =
+      termo === "" ? "Temple" : `Temple · busca: ${busca.trim()}`;
+
+    return () => {
+      document.title = "Temple";
+    };
+  }, [termo, busca]);
+
+  return (
+    <>
+      <h2 className="text-lg font-semibold text-temple-azul">
+        O que o sistema já faz
+      </h2>
+
+      <div className="mt-4">
+        <CampoDeBusca valor={busca} aoMudar={setBusca} />
+        <p className="mt-2 text-xs text-slate-500">
+          {modulosVisiveis.length} de {modulos.length} módulos
+        </p>
+      </div>
+
+      {modulosVisiveis.length === 0 ? (
+        <p className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          Nenhum módulo encontrado para “{busca.trim()}”.
+        </p>
+      ) : (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {modulosVisiveis.map((modulo) => (
+            <CartaoDeModulo
+              key={modulo.caminho}
+              titulo={modulo.titulo}
+              descricao={modulo.descricao}
+              caminho={modulo.caminho}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

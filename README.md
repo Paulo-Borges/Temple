@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem a tela inicial em componentes (TypeScript strict e Tailwind) e os tipos que espelham os DTOs da API; o consumo da API começa no Módulo 7. Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind) e os tipos que espelham os DTOs da API; o consumo da API começa no Módulo 7. Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -183,7 +183,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **React 19 + TypeScript 7 + Vite 8** | ✅ Na pasta `frontend/`, com TypeScript em modo `strict` e `noUncheckedIndexedAccess` |
 | **Oxlint** | ✅ Lint configurado |
 | **Tailwind CSS 4** | ✅ Com o plugin do Vite e as cores do Temple no `@theme` |
-| React Router | 🔜 Módulo 6 |
+| **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404 e tela de erro |
 | TanStack Query + Axios tipado | 🔜 Módulo 7 |
 | React Hook Form + Zod | 🔜 Módulo 7 |
 | Vitest | 🔜 Módulo 9 |
@@ -255,8 +255,9 @@ Temple/
 │   │                                #   Program.cs, Temple.Api.http
 │   └── Temple.Tests/                # xUnit
 ├── frontend/
-│   ├── src/                         # main.tsx (ponto de entrada), App.tsx, index.css (Tailwind)
-│   │   ├── components/              # componentes da tela, um por arquivo
+│   ├── src/                         # main.tsx (ponto de entrada), rotas.tsx, index.css (Tailwind)
+│   │   ├── paginas/                 # uma página por rota (Inicio, Membros, 404, erro...)
+│   │   ├── components/              # layout e componentes da tela, um por arquivo
 │   │   └── api/tipos/               # tipos TypeScript espelhando os DTOs do C#
 │   ├── public/                      # arquivos servidos como estão (favicon)
 │   ├── index.html                   # a única página da SPA
@@ -470,7 +471,7 @@ A tela abre em **http://localhost:5173**. Os outros comandos são `npm run build
 | 4 | Segurança: Identity + JWT, perfis e policies, vínculo usuário ↔ membro e escopo por igreja | ✅ |
 | 5 | Regras de negócio: aniversariantes, promoções, batismos, apresentações e certificados em PDF | ✅ |
 | 5B | Financeiro: dízimos, ofertas, despesas, relatórios, fechamento mensal e recibo de dízimo | ✅ |
-| 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | 🔄 |
+| 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | ✅ |
 | 7 | Integração front + API: Axios, TanStack Query, login e rotas protegidas | ⬜ |
 | 8 | Funcionalidades finais: aniversariantes, certificados e financeiro na tela | ⬜ |
 | 9 | Qualidade: testes (xUnit e Vitest) e revisão | ⬜ |
