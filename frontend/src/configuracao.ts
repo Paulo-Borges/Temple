@@ -13,7 +13,3 @@ export const URL_DA_API = obrigatoria(
   "VITE_URL_DA_API",
   import.meta.env.VITE_URL_DA_API,
 );
-
-// Só até a aula 7.2, quando o token passa a vir do login.
-export const TOKEN_DE_DESENVOLVIMENTO = import.meta.env
-  .VITE_TOKEN_DE_DESENVOLVIMENTO;

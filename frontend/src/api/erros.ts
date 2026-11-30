@@ -26,18 +26,24 @@ export function mensagemDoErro(erro: unknown): string {
 
     const { status } = erro.response;
 
-    if (status === 401) {
-      return "Sessão inválida ou expirada. Gere um token novo no login.";
-    }
-
     if (status === 403) {
       return "O seu perfil não tem permissão para ver isto.";
     }
 
     const corpo: unknown = erro.response.data;
 
+    // O detail é a mensagem que o backend escreveu, como "E-mail ou senha inválidos.".
+    if (ehProblemDetails(corpo) && corpo.detail !== undefined) {
+      return corpo.detail;
+    }
+
+    // O 401 do token vencido ou ausente não traz detail.
+    if (status === 401) {
+      return "Sessão inválida ou expirada. Entre de novo.";
+    }
+
     if (ehProblemDetails(corpo)) {
-      return corpo.detail === undefined ? corpo.title : corpo.detail;
+      return corpo.title;
     }
 
     return `A API respondeu com o erro ${status}.`;

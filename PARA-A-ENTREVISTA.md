@@ -11,7 +11,7 @@
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
-| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1 |
+| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2 |
 | — | [Git](#git) | — |
 
 ---
@@ -265,6 +265,56 @@
 
 **Por que o `QueryClient` fica num `Provider` no topo do app?**
 > Porque o `QueryClientProvider` usa o Context do React: qualquer `useQuery`, em qualquer página, encontra o mesmo cache sem passar nada por props. O `QueryClient` é criado uma vez, fora dos componentes, como o roteador; criado dentro de um componente, o cache seria jogado fora a cada renderização.
+
+### Aula 7.2: Login, token e `AuthContext`
+
+**Onde guardar o JWT no front?**
+> No **`localStorage`**: sobrevive ao F5 e a fechar o navegador, mas qualquer script da página o lê, e um XSS roubaria o token. No **`sessionStorage`**: o mesmo risco, e some ao fechar a aba. **Só na memória**: o mais protegido contra XSS, mas o F5 desloga (precisa de *refresh token*). **Cookie `HttpOnly`**: o JavaScript não lê, mas o navegador o manda sozinho, então é preciso se proteger de CSRF (`SameSite`, token anti-CSRF). Não existe opção perfeita: a escolha depende do risco, e o token curto reduz o estrago.
+
+**O que é o Context do React e quando usar?**
+> Um jeito de entregar um valor a qualquer componente da árvore sem passar por props em cada camada (o *prop drilling*). Serve para dados que muitos componentes leem e que mudam pouco: usuário logado, tema, idioma. Não é um gerenciador de estado completo: todo componente que lê o contexto renderiza de novo quando o `value` muda.
+
+**Por que `createContext<T | null>(null)` e um Hook próprio?**
+> Porque não existe um valor padrão que faça sentido fora do provedor, e `createContext({} as T)` é um *cast* que mente. Com `null`, o Hook (`useAutenticacao`) confere e lança um erro claro ("precisa estar dentro do provedor"), e devolve o tipo já sem `null`. Os componentes nem importam o contexto: usam o Hook.
+
+**Por que `useMemo` no `value` do provedor e `useCallback` nas funções?**
+> Porque um objeto ou uma função escritos na renderização são **novos** a cada renderização, e o React compara por referência: todos os consumidores renderizariam de novo, e os `useEffect` que dependem das funções seriam desfeitos e refeitos. O `useMemo` guarda o mesmo objeto e o `useCallback` a mesma função enquanto as dependências não mudarem. Com o React Compiler, isso passa a ser automático.
+
+**Estado do cliente ou do servidor: onde fica cada parte do login?**
+> A **sessão** (o token e a validade) é do cliente: só este navegador sabe que está logado, e ela fica num Context. O **nome e os perfis** (o `/me`) são do servidor: ficam no TanStack Query, com cache. E, ao sair, o cache tem de ser limpo (`queryClient.clear()`), senão o próximo usuário veria os dados do anterior.
+
+**Como proteger rotas no React Router?**
+> Com uma rota "porteiro" que envolve as rotas fechadas: sem sessão, ela devolve `<Navigate to="/login" replace state={{ de: caminhoAtual }} />`; com sessão, `<Outlet />`. O `state` leva a página de origem para voltar depois do login, e o `replace` evita que o "voltar" caia de novo na página protegida. Outra forma é um `loader` (ou o *middleware*) que lança `redirect("/login")`.
+
+**A rota protegida no front garante a segurança?**
+> Não. Ela é **interface**: evita mostrar uma tela que não vai funcionar. Qualquer um pode desligar o JavaScript ou chamar a API direto. Quem protege os dados é o **backend**: o JWT, as *policies* e o escopo, conferidos em toda requisição. O mesmo vale para a validação do formulário, que existe para a experiência do usuário.
+
+**Como tratar o token vencido?**
+> De dois jeitos juntos: um **temporizador** que sai na hora do `expiraEm` (mesmo sem nenhuma chamada) e um **interceptor de resposta** que, num 401 de uma chamada que levou token, apaga a sessão, limpa o cache e manda ao login com um aviso. O 401 do próprio login (senha errada) não leva token e não pode disparar a saída. Com *refresh token*, o interceptor tentaria renovar antes de desistir.
+
+**Por que o interceptor de resposta não ficou num `useEffect` do provedor?**
+> Porque os efeitos dos **filhos rodam antes dos do pai**: a página já tinha disparado a consulta quando o provedor registrou o interceptor, e o Axios monta a lista de interceptores na hora da requisição. O primeiro 401 passava sem ser visto. O interceptor foi registrado no módulo, e o provedor só se **inscreve** num aviso (padrão *observer*, com a função de cancelar a inscrição usada como limpeza do efeito).
+
+**O que o Zod faz que o TypeScript não faz?**
+> O TypeScript confere o código na **compilação** e some no build; ele não sabe o que chega da rede, do `localStorage` ou da URL. O Zod confere o dado **em tempo de execução** (`parse` lança erro, `safeParse` devolve `{ success, data | error }`), e o tipo sai do esquema com `z.infer`, então o tipo e a validação nunca discordam. Serve para formulários, respostas da API, `localStorage` e o `state` da navegação.
+
+**`parse` × `safeParse`?**
+> O `parse` devolve o dado ou **lança** um `ZodError`. O `safeParse` nunca lança: devolve uma união discriminada (`success: true` com `data`, ou `false` com `error`), que o `if` estreita. O `safeParse` é melhor quando o dado inválido é um caso esperado (sessão estragada, formulário), e o `parse` quando é um erro de verdade.
+
+**Componente controlado × não controlado? Qual o React Hook Form usa?**
+> No **controlado**, o valor vive no estado do React (`value` + `onChange` com `useState`): cada tecla renderiza o componente. No **não controlado**, o valor vive no próprio elemento do DOM e é lido pelo `ref`. O React Hook Form usa o não controlado (o `register` entrega `name`, `onChange`, `onBlur` e `ref`), por isso renderiza pouco mesmo em formulários grandes. Para componentes que não são inputs nativos, ele tem o `Controller`.
+
+**O que o `handleSubmit` do React Hook Form faz?**
+> Cancela o envio padrão do navegador (`preventDefault`), valida os campos (pelo *resolver*, no nosso caso o Zod), preenche o `formState.errors` se houver erro e só chama a sua função quando tudo passa, com os dados já tipados e transformados (o `trim`, por exemplo).
+
+**`useQuery` × `useMutation`?**
+> O `useQuery` é para **leitura**: roda sozinho ao montar, guarda o resultado no cache pela chave e atualiza em segundo plano. O `useMutation` é para **escrita** (POST, PUT, DELETE): só roda quando se chama `mutate()`, não guarda em cache e tem `onSuccess`/`onError` para reagir. Depois de uma gravação, costuma-se chamar `invalidateQueries` para as listas buscarem de novo.
+
+**Por que `noValidate` no formulário?**
+> Para desligar a validação nativa do navegador (os balões do `type="email"` e do `required`), que viria no idioma do sistema, com outro visual e com regras diferentes das do esquema. A validação fica num lugar só (o Zod), com as mensagens em português; o `type="email"` continua pelo teclado com "@" no celular.
+
+**Que cuidados de acessibilidade um formulário precisa?**
+> `<label htmlFor>` ligado a cada campo; `aria-invalid` no campo com erro; `aria-describedby` apontando para a mensagem de erro (o leitor de tela a lê junto); `role="alert"` no erro do servidor, para ser anunciado; `autoComplete` certo (`username`, `current-password`) para o gerenciador de senhas; e o botão desabilitado durante o envio, para evitar o duplo clique.
 
 ---
 

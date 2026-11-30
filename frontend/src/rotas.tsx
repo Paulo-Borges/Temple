@@ -1,9 +1,11 @@
 import { createBrowserRouter } from "react-router";
+import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
 import { Financeiro } from "./paginas/Financeiro";
 import { Igrejas } from "./paginas/Igrejas";
 import { Inicio } from "./paginas/Inicio";
+import { Login } from "./paginas/Login";
 import { Membros } from "./paginas/Membros";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
@@ -12,18 +14,30 @@ import { Registros } from "./paginas/Registros";
 // O mapa do site. Criado uma vez só, fora dos componentes, e entregue ao <RouterProvider>.
 export const roteador = createBrowserRouter([
   {
-    // A rota raiz desenha o layout; as filhas aparecem no <Outlet /> dele.
+    // O login fica fora da RotaProtegida e do layout: é a única página aberta a todos.
+    path: "/login",
+    Component: Login,
+    ErrorBoundary: PaginaDeErro,
+  },
+  {
+    // A rota raiz é o porteiro: sem sessão, manda para o login.
     path: "/",
-    Component: LayoutPrincipal,
+    Component: RotaProtegida,
     ErrorBoundary: PaginaDeErro,
     children: [
-      { index: true, Component: Inicio },
-      { path: "igrejas", Component: Igrejas },
-      { path: "membros", Component: Membros },
-      { path: "membros/:id", Component: DetalheDoMembro },
-      { path: "registros", Component: Registros },
-      { path: "financeiro", Component: Financeiro },
-      { path: "*", Component: NaoEncontrada },
+      {
+        // Rota de layout (sem path): só desenha a moldura; as filhas aparecem no <Outlet /> dele.
+        Component: LayoutPrincipal,
+        children: [
+          { index: true, Component: Inicio },
+          { path: "igrejas", Component: Igrejas },
+          { path: "membros", Component: Membros },
+          { path: "membros/:id", Component: DetalheDoMembro },
+          { path: "registros", Component: Registros },
+          { path: "financeiro", Component: Financeiro },
+          { path: "*", Component: NaoEncontrada },
+        ],
+      },
     ],
   },
 ]);

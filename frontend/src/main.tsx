@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { RouterProvider } from "react-router/dom";
 import "./index.css";
 import { clienteDeConsultas } from "./api/clienteDeConsultas";
+import { ProvedorDeAutenticacao } from "./autenticacao/ProvedorDeAutenticacao";
 import { roteador } from "./rotas";
 
 const elementoRaiz = document.getElementById("root");
@@ -17,7 +18,10 @@ if (elementoRaiz === null) {
 createRoot(elementoRaiz).render(
   <StrictMode>
     <QueryClientProvider client={clienteDeConsultas}>
-      <RouterProvider router={roteador} />
+      {/* Dentro do QueryClientProvider: o sair precisa limpar o cache. */}
+      <ProvedorDeAutenticacao>
+        <RouterProvider router={roteador} />
+      </ProvedorDeAutenticacao>
       {/* O painel do cache. Só aparece em desenvolvimento; some no build de produção. */}
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>

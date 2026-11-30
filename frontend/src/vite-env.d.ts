@@ -8,7 +8,6 @@ interface ViteTypeOptions {
 
 interface ImportMetaEnv {
   readonly VITE_URL_DA_API?: string;
-  readonly VITE_TOKEN_DE_DESENVOLVIMENTO?: string;
 }
 
 interface ImportMeta {

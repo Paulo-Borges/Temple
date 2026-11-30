@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router";
 import type { NavLinkRenderProps } from "react-router";
 import { Cabecalho } from "./Cabecalho";
+import { MenuDoUsuario } from "./MenuDoUsuario";
 import { Saudacao } from "./Saudacao";
 
 type ItemDoMenu = {
@@ -31,7 +32,10 @@ export function LayoutPrincipal() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <Cabecalho titulo="Temple" subtitulo="Sistema de gestão de igrejas">
-        <Saudacao />
+        <div className="flex items-end gap-6">
+          <MenuDoUsuario />
+          <Saudacao />
+        </div>
       </Cabecalho>
 
       <nav

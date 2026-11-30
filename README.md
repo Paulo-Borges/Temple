@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API e a **lista de igrejas lida da API** (Axios + TanStack Query). Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login) e a **lista de igrejas lida da API** (Axios + TanStack Query). Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -185,7 +185,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **Tailwind CSS 4** | ✅ Com o plugin do Vite e as cores do Temple no `@theme` |
 | **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404 e tela de erro |
 | **TanStack Query 5 + Axios** | ✅ Cliente Axios com interceptor do token, cache com `staleTime` e `retry` sob medida, Devtools só em desenvolvimento |
-| React Hook Form + Zod | 🔜 Módulo 7 |
+| **React Hook Form + Zod 4** | ✅ No login e na sessão guardada no navegador; as telas de cadastro chegam na 7.4 |
 | Vitest | 🔜 Módulo 9 |
 
 ---
@@ -258,6 +258,7 @@ Temple/
 │   ├── src/                         # main.tsx (ponto de entrada), rotas.tsx, index.css (Tailwind)
 │   │   ├── paginas/                 # uma página por rota (Inicio, Membros, 404, erro...)
 │   │   ├── components/              # layout e componentes da tela, um por arquivo
+│   │   ├── autenticacao/            # sessão, contexto de autenticação e rota protegida
 │   │   └── api/                     # cliente Axios, cache do TanStack Query, consultas e erros
 │   │       └── tipos/               # tipos TypeScript espelhando os DTOs do C#
 │   ├── .env                         # endereço da API (vai para o Git; nada de segredo)
@@ -435,11 +436,7 @@ A tela abre em **http://localhost:5173**. Os outros comandos são `npm run build
 
 O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só a origem `http://localhost:5173` (seção `Cors` do `appsettings.Development.json`): se o Vite subir em outra porta porque a 5173 está ocupada, o navegador bloqueia as chamadas por CORS.
 
-Até a tela de login (Aula 7.2), o token vai num arquivo **seu**, fora do Git (o `.gitignore` ignora `*.local`). Faça o login no Swagger, copie o `token` e crie o `frontend/.env.local`:
-```
-VITE_TOKEN_DE_DESENVOLVIMENTO=cole-aqui-o-token-sem-aspas
-```
-O token vale 8 horas. Depois de mudar um arquivo `.env`, pare e suba o `npm run dev` de novo.
+Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
 
 ---
 
