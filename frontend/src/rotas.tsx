@@ -3,12 +3,15 @@ import { RotaComPermissao } from "./autenticacao/RotaComPermissao";
 import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
+import { EditarIgreja } from "./paginas/EditarIgreja";
 import { Financeiro } from "./paginas/Financeiro";
 import { Igrejas } from "./paginas/Igrejas";
 import { Inicio } from "./paginas/Inicio";
 import { Login } from "./paginas/Login";
 import { Membros } from "./paginas/Membros";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
+import { NovaFilial } from "./paginas/NovaFilial";
+import { NovaMatriz } from "./paginas/NovaMatriz";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
 import { Registros } from "./paginas/Registros";
 
@@ -35,7 +38,21 @@ export const roteador = createBrowserRouter([
           // porque o componente recebe uma prop).
           {
             element: <RotaComPermissao permissao="Igrejas.Ver" />,
-            children: [{ path: "igrejas", Component: Igrejas }],
+            children: [
+              { path: "igrejas", Component: Igrejas },
+              // Porteiro dentro de porteiro: para cadastrar e editar, precisa ver e gerenciar.
+              {
+                element: <RotaComPermissao permissao="Igrejas.Gerenciar" />,
+                children: [
+                  { path: "igrejas/nova", Component: NovaMatriz },
+                  {
+                    path: "igrejas/:matrizId/filiais/nova",
+                    Component: NovaFilial,
+                  },
+                  { path: "igrejas/:id/editar", Component: EditarIgreja },
+                ],
+              },
+            ],
           },
           {
             element: <RotaComPermissao permissao="Membros.Ver" />,

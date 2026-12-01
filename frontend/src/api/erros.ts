@@ -25,16 +25,16 @@ export function mensagemDoErro(erro: unknown): string {
     }
 
     const { status } = erro.response;
-
-    if (status === 403) {
-      return "O seu perfil não tem permissão para ver isto.";
-    }
-
     const corpo: unknown = erro.response.data;
 
     // O detail é a mensagem que o backend escreveu, como "E-mail ou senha inválidos.".
     if (ehProblemDetails(corpo) && corpo.detail !== undefined) {
       return corpo.detail;
+    }
+
+    // O 403 da política (perfil sem a permissão) não traz detail.
+    if (status === 403) {
+      return "O seu perfil não tem permissão para ver isto.";
     }
 
     // O 401 do token vencido ou ausente não traz detail.
@@ -54,4 +54,56 @@ export function mensagemDoErro(erro: unknown): string {
   }
 
   return "Erro desconhecido.";
+}
+
+// O status HTTP da resposta de erro, ou null se nem houve resposta.
+export function statusDoErro(erro: unknown): number | null {
+  if (isAxiosError(erro) && erro.response !== undefined) {
+    return erro.response.status;
+  }
+
+  return null;
+}
+
+// Um objeto JSON comum ({ "chave": valor }), com os valores ainda desconhecidos.
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+function ehListaDeTextos(valor: unknown): valor is string[] {
+  return (
+    Array.isArray(valor) &&
+    valor.every((item: unknown) => typeof item === "string")
+  );
+}
+
+// Os erros por campo de um 400 da validação ({ "endereco.cep": ["..."] }),
+// ou null se o erro for de outro tipo.
+export function errosDosCampos(
+  erro: unknown,
+): ReadonlyMap<string, readonly string[]> | null {
+  if (!isAxiosError(erro) || erro.response === undefined) {
+    return null;
+  }
+
+  const corpo: unknown = erro.response.data;
+
+  if (
+    erro.response.status !== 400 ||
+    !ehObjeto(corpo) ||
+    !ehObjeto(corpo.errors)
+  ) {
+    return null;
+  }
+
+  const erros = new Map<string, readonly string[]>();
+
+  // Cada valor é unknown até o type guard conferir que é uma lista de textos.
+  for (const [campo, mensagens] of Object.entries(corpo.errors)) {
+    if (ehListaDeTextos(mensagens)) {
+      erros.set(campo, mensagens);
+    }
+  }
+
+  return erros;
 }

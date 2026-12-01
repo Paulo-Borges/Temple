@@ -11,7 +11,7 @@
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
-| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3 |
+| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A |
 | — | [Git](#git) | — |
 
 ---
@@ -356,6 +356,56 @@
 
 **Um campo opcional (`permissao?:`) ou `permissao: Permissao | null`?**
 > Com `| null`, o campo é **obrigatório**: quem cria um item novo no menu tem de escrever a permissão ou dizer `null` ("aberto a todos") de propósito. Com `?:`, esquecer o campo abriria o item para todos sem querer. Em regra de acesso, a decisão tem de ser explícita.
+
+### Aula 7.4A: Formulários de Igrejas (React Hook Form + Zod + `useMutation`)
+
+**Se a API já valida, por que validar também no front?**
+> Pela **experiência**: o erro aparece na hora, em português, no campo certo, sem ida e volta à rede. Mas a validação do front é só um filtro de conforto, porque qualquer um pode chamar a API direto. A regra que vale é a do **backend**. Por isso o esquema do Zod é um espelho do validador do C#, com os mesmos limites e expressões, e o comentário diz de onde veio.
+
+**Qual a diferença entre `z.input` e `z.output`?**
+> O `z.input` é o tipo que **entra** no esquema; o `z.output` (o mesmo que `z.infer`) é o que **sai** depois das transformações. Com um `transform` ou um `pipe`, eles diferem: o complemento entra `string` e sai `string | null`, e a UF entra como qualquer texto e sai como `"AC" | "AL" | ...`. O formulário guarda o input (o que o `<input>` produz), e a API recebe o output. Com o `zodResolver`, o React Hook Form deduz os dois sozinho.
+
+**Para que serve o `transform` do Zod?**
+> Para **converter** o dado depois de validá-lo. Um `<input>` vazio devolve `""`, mas a API espera `null` para "sem complemento": `.transform((texto) => (texto === "" ? null : texto))` faz a ponte num lugar só, e o componente não precisa saber disso. A ordem importa: os `trim` e `max` rodam antes, sobre o texto.
+
+**Por que `.min(1)` antes do `.regex(...)`?**
+> O React Hook Form mostra **o primeiro erro** de cada campo. Com o campo vazio, a mensagem certa é "Informe o CNPJ.", e não a regra do formato. Pondo o `.min(1)` primeiro, o vazio recebe a mensagem de obrigatório, e o preenchido errado recebe a de formato.
+
+**Como mostrar no campo certo um erro que só o servidor conhece?**
+> Com o `setError`. O 400 da API traz `errors` com as chaves no mesmo caminho dos campos (`"endereco.cep"`), então cada mensagem vai para `setError(chave, { type: "servidor", message }, { shouldFocus })`. O 409 do CNPJ repetido vai para o campo CNPJ. O que não tem campo (regra de negócio, permissão, API fora) vai para o `root`, lido em `formState.errors.root`. Os erros do `setError` somem no próximo envio.
+
+**A chave do erro chega como `string`, mas o `setError` só aceita um caminho do formulário. Como resolver sem *cast*?**
+> Com uma lista dos caminhos conferida por `as const satisfies readonly Path<Campos>[]` (um nome errado não compila) e um *type guard* `ehCampoDaIgreja(chave): chave is CampoDaIgreja`, que confere com `includes`. Dentro do `if`, o TypeScript sabe que a chave é um caminho válido. A chave desconhecida não se perde: a mensagem vai para o `root`.
+
+**Por que tratar o corpo do erro com tantos *type guards*?**
+> Porque o que chega da rede é `unknown`: o tipo do Axios é uma promessa, não uma conferência. Cada guarda confere uma camada (objeto, `errors` objeto, cada valor lista de textos), e só então o tipo fica certo. O `valor is Record<string, unknown>` faz o `Object.entries` devolver `unknown`, e não `any`, o que impede o `any` de se espalhar.
+
+**`useQuery` × `useMutation`?**
+> O `useQuery` **lê**: roda sozinho, guarda o resultado em cache pela chave e busca de novo quando fica velho. O `useMutation` **grava**: só roda quando você chama o `mutate`, não guarda em cache e tem os estados próprios (`isPending`, `isError`, `error`) e os retornos `onSuccess` e `onError`. O `isPending` desliga o botão e impede o clique duplo.
+
+**Depois de gravar, como a lista fica atualizada? `invalidateQueries` ou `setQueryData`?**
+> O `invalidateQueries({ queryKey: ["igrejas"] })` marca como velhas as consultas cujas chaves **começam** com `["igrejas"]`: a lista e cada `["igrejas", id]`. Quem está na tela busca de novo; quem não está busca quando aparecer. É simples e sempre certo. O `setQueryData` escreve a resposta direto no cache, sem nova requisição, mas obriga o front a reproduzir a ordem e os filtros do backend. A atualização otimista vai além: muda o cache **antes** da resposta e desfaz no erro.
+
+**Por que organizar as *query keys* em hierarquia?**
+> Porque a invalidação compara pelo **prefixo**. Com `["igrejas"]` para a lista e `["igrejas", id]` para cada igreja, uma chamada só invalida tudo o que é de igrejas. Uma função (`chaveDaIgreja(id)`) monta a chave a partir da constante da lista, para as duas nunca divergirem.
+
+**O `onSuccess` deve devolver a promessa do `invalidateQueries`?**
+> Depende. Quando o `onSuccess` devolve uma promessa, a mutação só termina quando ela termina: o botão de "Desativar" continua em "Salvando…" até a lista nova chegar, sem piscar o texto antigo. No formulário, a tela vai embora logo depois, então não é preciso esperar: chama-se com `void` e navega.
+
+**Uma mutação na lista ou uma por cartão?**
+> Uma por cartão. Cada `useMutation` tem o seu `isPending` e o seu `error`; com uma só na lista, clicar numa igreja mostraria "Salvando…" em todas, e o erro 422 ("Desative as filiais antes da matriz.") não teria um lugar certo. Pôr o Hook num componente filho (`AcoesDaIgreja`) dá um estado para cada item.
+
+**`readOnly` ou `disabled` num campo que não pode mudar?**
+> No React Hook Form, `readOnly`. O campo `disabled` sai dos valores do formulário (vira `undefined`), e o esquema que exige o CNPJ reprovaria a edição. O `readOnly` impede a digitação, mas mantém o valor, continua focável e é lido pelo leitor de tela. E o PUT monta o corpo campo a campo, levando só o que a API aceita mudar.
+
+**Por que o formulário de edição só monta depois que os dados chegam?**
+> Porque o `defaultValues` do `useForm` é lido **uma vez**, na montagem. Montando com os campos vazios, os dados que chegassem depois não apareceriam. A página espera o `isPending` e só então desenha o formulário. A alternativa seria o `reset(dados)` num `useEffect`, que é mais código e mais um render.
+
+**O `useParams()` devolve `string | undefined`, e o Hook de dados exige `string`. Como resolver sem `!` e sem quebrar a regra dos Hooks?**
+> Dividindo a página em dois componentes. O de fora confere o parâmetro e devolve o 404 quando falta. O de dentro recebe o id já como `string` e chama o `useQuery` no topo, sempre. Nenhum Hook fica depois de um `return` condicional, e nenhum tipo é forçado.
+
+**Como reaproveitar um campo de formulário sem perder a tipagem do `<input>`?**
+> Com `ComponentProps<"input">`, que são todas as props do `<input>`, e um `Omit` das que o componente controla (`id`, `className` e as chaves do `register`, para ninguém passar um `onChange` que brigue com o do React Hook Form). O registro é espalhado por último, para não ser sobrescrito. O `aria-invalid` e o `aria-describedby` ligam o erro ao campo para o leitor de tela.
 
 ---
 

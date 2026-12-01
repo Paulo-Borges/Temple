@@ -185,7 +185,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **Tailwind CSS 4** | ✅ Com o plugin do Vite e as cores do Temple no `@theme` |
 | **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404, tela de erro, rotas que exigem login e rotas por permissão (página 403 "Sem permissão") |
 | **TanStack Query 5 + Axios** | ✅ Cliente Axios com interceptor do token, cache com `staleTime` e `retry` sob medida, Devtools só em desenvolvimento |
-| **React Hook Form + Zod 4** | ✅ No login e na sessão guardada no navegador; as telas de cadastro chegam na 7.4 |
+| **React Hook Form + Zod 4** | ✅ No login, na sessão guardada no navegador e no cadastro e na edição de Igrejas; as telas de Membros chegam na 7.4B |
 | Vitest | 🔜 Módulo 9 |
 
 ---
@@ -436,7 +436,7 @@ A tela abre em **http://localhost:5174** (porta fixa no `vite.config.ts`). Os ou
 
 O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só a origem `http://localhost:5174` (seção `Cors` do `appsettings.Development.json`). O Vite usa `strictPort`: se a 5174 estiver ocupada, ele para com erro em vez de subir em outra porta, que o navegador bloquearia por CORS. Para trocar a porta, mude nos dois arquivos.
 
-Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. O menu e os cartões do início mostram só os módulos que o perfil pode usar, pela mesma matriz de permissões da API (`frontend/src/autenticacao/permissoes.ts`, espelho do `PoliticasDeAutorizacao.cs`: se a matriz mudar no backend, muda lá também). Isso é só interface: quem barra é a API, com 403. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
+Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. O menu e os cartões do início mostram só os módulos que o perfil pode usar, pela mesma matriz de permissões da API (`frontend/src/autenticacao/permissoes.ts`, espelho do `PoliticasDeAutorizacao.cs`: se a matriz mudar no backend, muda lá também). Isso é só interface: quem barra é a API, com 403. Em **Igrejas**, quem tem a permissão `Igrejas.Gerenciar` (o Pastor) cadastra filiais (e matrizes, se tiver acesso a todas as igrejas), edita nome, telefone e endereço e ativa ou desativa cada igreja. Os formulários validam no navegador com as mesmas regras da API (esquemas Zod em `frontend/src/api/endereco.ts` e `frontend/src/api/igrejas.ts`, espelhos dos validadores do backend), e os erros que só a API conhece aparecem no campo certo: o CNPJ repetido embaixo do CNPJ, e cada chave do 400 no seu campo. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
 
 ---
 
@@ -479,7 +479,7 @@ Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). 
 | 5 | Regras de negócio: aniversariantes, promoções, batismos, apresentações e certificados em PDF | ✅ |
 | 5B | Financeiro: dízimos, ofertas, despesas, relatórios, fechamento mensal e recibo de dízimo | ✅ |
 | 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | ✅ |
-| 7 | Integração front + API: Axios, TanStack Query, login e rotas protegidas | ⬜ |
+| 7 | Integração front + API: Axios, TanStack Query, login, rotas protegidas e formulários | 🔄 |
 | 8 | Funcionalidades finais: aniversariantes, certificados e financeiro na tela | ⬜ |
 | 9 | Qualidade: testes (xUnit e Vitest) e revisão | ⬜ |
 
