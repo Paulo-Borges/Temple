@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { usePode } from "../autenticacao/permissoes";
+import type { Permissao } from "../autenticacao/permissoes";
 import { CampoDeBusca } from "../components/CampoDeBusca";
 import { CartaoDeModulo } from "../components/CartaoDeModulo";
 
@@ -6,6 +8,7 @@ type Modulo = {
   titulo: string;
   descricao: string;
   caminho: string;
+  permissao: Permissao;
 };
 
 // readonly: a lista é fixa, e o TypeScript recusa push, pop ou qualquer alteração nela.
@@ -14,23 +17,27 @@ const modulos: readonly Modulo[] = [
     titulo: "Igrejas",
     descricao: "A matriz e as filiais, com endereço, CNPJ e situação.",
     caminho: "/igrejas",
+    permissao: "Igrejas.Ver",
   },
   {
     titulo: "Membros",
     descricao:
       "Cadastro, cargos, aniversariantes e o alcance por igreja e por grupo.",
     caminho: "/membros",
+    permissao: "Membros.Ver",
   },
   {
     titulo: "Registros",
     descricao: "Batismos, apresentações de crianças e certificados em PDF.",
     caminho: "/registros",
+    permissao: "Registros.Gerenciar",
   },
   {
     titulo: "Financeiro",
     descricao:
       "Dízimos, ofertas, despesas, relatórios, fechamento do mês e recibos.",
     caminho: "/financeiro",
+    permissao: "Financeiro.Lancar",
   },
 ];
 
@@ -45,15 +52,17 @@ function normalizar(texto: string): string {
 
 export function Inicio() {
   const [busca, setBusca] = useState("");
+  const pode = usePode();
 
-  // Estado derivado: calculado a cada renderização a partir da busca, sem um useState próprio.
+  // Estado derivado: calculado a cada renderização a partir do perfil e da busca, sem um useState próprio.
+  const modulosDoPerfil = modulos.filter((modulo) => pode(modulo.permissao));
   const termo = normalizar(busca);
-  const modulosVisiveis = modulos.filter((modulo) =>
+  const modulosVisiveis = modulosDoPerfil.filter((modulo) =>
     normalizar(`${modulo.titulo} ${modulo.descricao}`).includes(termo),
   );
 
   // Sincroniza algo de fora do React (o título da aba) com o estado.
-  // A limpeza devolve o título padrão quando a página sai da tela (troca de rota)..
+  // A limpeza devolve o título padrão quando a página sai da tela (troca de rota).
   useEffect(() => {
     document.title =
       termo === "" ? "Temple" : `Temple · busca: ${busca.trim()}`;
@@ -62,6 +71,14 @@ export function Inicio() {
       document.title = "Temple";
     };
   }, [termo, busca]);
+
+  if (modulosDoPerfil.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        O seu perfil ainda não tem acesso a nenhum módulo.
+      </p>
+    );
+  }
 
   return (
     <>
@@ -72,7 +89,7 @@ export function Inicio() {
       <div className="mt-4">
         <CampoDeBusca valor={busca} aoMudar={setBusca} />
         <p className="mt-2 text-xs text-slate-500">
-          {modulosVisiveis.length} de {modulos.length} módulos
+          {modulosVisiveis.length} de {modulosDoPerfil.length} módulos
         </p>
       </div>
 

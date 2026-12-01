@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login) e a **lista de igrejas lida da API** (Axios + TanStack Query). Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) e a **lista de igrejas lida da API** (Axios + TanStack Query). Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -183,7 +183,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **React 19 + TypeScript 7 + Vite 8** | ✅ Na pasta `frontend/`, com TypeScript em modo `strict` e `noUncheckedIndexedAccess` |
 | **Oxlint** | ✅ Lint configurado |
 | **Tailwind CSS 4** | ✅ Com o plugin do Vite e as cores do Temple no `@theme` |
-| **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404 e tela de erro |
+| **React Router 8** | ✅ *Data mode*, com layout, rotas aninhadas, rota com parâmetro, página 404, tela de erro, rotas que exigem login e rotas por permissão (página 403 "Sem permissão") |
 | **TanStack Query 5 + Axios** | ✅ Cliente Axios com interceptor do token, cache com `staleTime` e `retry` sob medida, Devtools só em desenvolvimento |
 | **React Hook Form + Zod 4** | ✅ No login e na sessão guardada no navegador; as telas de cadastro chegam na 7.4 |
 | Vitest | 🔜 Módulo 9 |
@@ -432,11 +432,11 @@ Na pasta `frontend`:
 npm install
 npm run dev
 ```
-A tela abre em **http://localhost:5173**. Os outros comandos são `npm run build` (checagem de tipos e build de produção em `dist/`) e `npm run lint` (oxlint).
+A tela abre em **http://localhost:5174** (porta fixa no `vite.config.ts`). Os outros comandos são `npm run build` (checagem de tipos e build de produção em `dist/`) e `npm run lint` (oxlint).
 
-O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só a origem `http://localhost:5173` (seção `Cors` do `appsettings.Development.json`): se o Vite subir em outra porta porque a 5173 está ocupada, o navegador bloqueia as chamadas por CORS.
+O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só a origem `http://localhost:5174` (seção `Cors` do `appsettings.Development.json`). O Vite usa `strictPort`: se a 5174 estiver ocupada, ele para com erro em vez de subir em outra porta, que o navegador bloquearia por CORS. Para trocar a porta, mude nos dois arquivos.
 
-Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
+Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. O menu e os cartões do início mostram só os módulos que o perfil pode usar, pela mesma matriz de permissões da API (`frontend/src/autenticacao/permissoes.ts`, espelho do `PoliticasDeAutorizacao.cs`: se a matriz mudar no backend, muda lá também). Isso é só interface: quem barra é a API, com 403. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
 
 ---
 

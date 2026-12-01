@@ -11,7 +11,7 @@
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
-| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2 |
+| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3 |
 | — | [Git](#git) | — |
 
 ---
@@ -315,6 +315,47 @@
 
 **Que cuidados de acessibilidade um formulário precisa?**
 > `<label htmlFor>` ligado a cada campo; `aria-invalid` no campo com erro; `aria-describedby` apontando para a mensagem de erro (o leitor de tela a lê junto); `role="alert"` no erro do servidor, para ser anunciado; `autoComplete` certo (`username`, `current-password`) para o gerenciador de senhas; e o botão desabilitado durante o envio, para evitar o duplo clique.
+
+### Aula 7.3: Rotas protegidas por perfil
+
+**Esconder um botão ou uma página no front é segurança?**
+> Não. É **interface**: evita mostrar o que não vai funcionar e explica o motivo. Quem barra de verdade é a API, que confere a permissão em toda requisição e responde **403**. Qualquer um pode chamar a API direto ou mexer no JavaScript, então a regra tem de estar no backend; no front ela é um espelho para a experiência do usuário.
+
+**Como evitar que a matriz de permissões do front e a do backend divirjam?**
+> O ideal é ter **uma fonte só**: a API devolve as permissões do usuário no `/me` (ou o front gera os tipos a partir da API). Quando o front mantém uma cópia, como aqui, ela fica num **arquivo único** com o comentário "se mudar no backend, muda aqui", e um teste confere o front contra a API (no Temple, o teste comparou o menu de cada perfil com o 200 ou 403 da API). Se a cópia errar, o pior caso é mostrar uma tela que a API recusa: nunca vazar dados.
+
+**O que fazem `as const` e `satisfies` juntos?**
+> O `as const` congela o objeto: as chaves e os textos viram **literais** e as listas viram tuplas `readonly`. O `satisfies Record<string, readonly Perfil[]>` confere que cada lista só tem perfis válidos, **sem trocar** o tipo exato do objeto (um `: Record<...>` na declaração perderia as chaves literais). Juntos dão validação e tipo preciso ao mesmo tempo.
+
+**O que é `keyof typeof` e por que usar?**
+> O `typeof` pega o tipo de um **valor** (o objeto), e o `keyof` tira a união das suas chaves: `"Igrejas.Ver" | "Igrejas.Gerenciar" | ...`. O tipo nasce do dado, então uma permissão nova entra no tipo sozinha, e um nome errado (`"Igrejas.Veer"`) não compila. É o mesmo princípio do `z.infer`: uma fonte, sem repetir.
+
+**Como proteger uma rota por perfil no React Router?**
+> Com um segundo "porteiro" depois do de login: uma rota **sem `path`** cujo componente confere a permissão e devolve `<Outlet />` (pode entrar) ou a tela de "sem permissão". Ela agrupa as rotas filhas, então a permissão é escrita uma vez para o grupo inteiro (`/membros` e `/membros/:id`). A ordem importa: primeiro o login, depois o perfil, senão quem está deslogado veria "sem permissão" em vez de ir ao login.
+
+**`element` × `Component` na definição da rota?**
+> O `Component` recebe o componente e o React Router o renderiza **sem props**. O `element` recebe o **JSX pronto**, então permite passar props: `element: <RotaComPermissao permissao="Membros.Ver" />`. Use `Component` por padrão e `element` quando a rota precisa configurar o componente.
+
+**Sem permissão: redirecionar ou mostrar um 403 na própria página?**
+> Mostrar o 403 **no lugar da página, sem mudar a URL**: a pessoa vê onde tentou entrar e por quê ("Seus perfis: Secretário"), e o voltar do navegador continua coerente. Redirecionar para o início em silêncio esconde o que aconteceu e confunde. O 403 diz "existe, mas não é para você"; o 404 diz "não existe", e uma rota inexistente continua 404 para qualquer perfil.
+
+**O que é o *flash* de conteúdo e como evitar?**
+> É a página proibida aparecer por um instante antes de virar "sem permissão", porque os perfis (o `/me`) ainda não chegaram. Evita-se esperando: o layout mostra "Carregando o seu perfil…" (ou o erro com "Tentar de novo") e só desenha as páginas depois que o `/me` respondeu. Enquanto não há resposta, a permissão é **negada**: errar para o lado fechado é o padrão seguro.
+
+**Três componentes chamam `useUsuarioLogado()`. São três requisições?**
+> Não. O TanStack Query guarda o resultado pela *query key* (`["usuario-logado"]`): a primeira chamada busca, e as outras leem o mesmo cache, inclusive enquanto a busca está em andamento (a requisição é **deduplicada**). Por isso cada componente pode pedir o dado que precisa, sem passar props de um para o outro.
+
+**Por que um Hook `usePode()` que devolve uma função?**
+> Porque um Hook só pode ser chamado no topo do componente, nunca dentro de um `filter` ou de um `if`. O `usePode()` é chamado uma vez e devolve `pode(permissao)`, uma função comum que pode ser usada em qualquer lugar: `itens.filter((item) => pode(item.permissao))`. A regra fica num lugar só, e o componente só pergunta.
+
+**Por que o `return` antecipado fica depois de todos os Hooks?**
+> Pela **regra dos Hooks**: o React identifica cada Hook pela ordem da chamada, então todos têm de rodar sempre, na mesma ordem, em toda renderização. Um `return` antes de um `useEffect` faria o Hook ser pulado em algumas renderizações, e o React acusaria erro (*Rendered fewer hooks than expected*). Primeiro todos os Hooks, depois as condições.
+
+**Se o Pastor trocar os perfis de alguém, quando o front muda?**
+> O `/me` lê os perfis do banco, mas a API autoriza pelo token, que só muda no **próximo login**. No front, o `/me` fica em cache (`staleTime: Infinity`) até sair ou recarregar. Por isso a troca vale de verdade no novo login, como o backend já documenta. Para valer na hora, seria preciso token curto com *refresh* ou consultar o perfil no banco a cada requisição.
+
+**Um campo opcional (`permissao?:`) ou `permissao: Permissao | null`?**
+> Com `| null`, o campo é **obrigatório**: quem cria um item novo no menu tem de escrever a permissão ou dizer `null` ("aberto a todos") de propósito. Com `?:`, esquecer o campo abriria o item para todos sem querer. Em regra de acesso, a decisão tem de ser explícita.
 
 ---
 

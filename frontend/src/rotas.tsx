@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router";
+import { RotaComPermissao } from "./autenticacao/RotaComPermissao";
 import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
@@ -30,11 +31,27 @@ export const roteador = createBrowserRouter([
         Component: LayoutPrincipal,
         children: [
           { index: true, Component: Inicio },
-          { path: "igrejas", Component: Igrejas },
-          { path: "membros", Component: Membros },
-          { path: "membros/:id", Component: DetalheDoMembro },
-          { path: "registros", Component: Registros },
-          { path: "financeiro", Component: Financeiro },
+          // Cada grupo de páginas passa pelo porteiro da permissão (rota sem path, com element,
+          // porque o componente recebe uma prop).
+          {
+            element: <RotaComPermissao permissao="Igrejas.Ver" />,
+            children: [{ path: "igrejas", Component: Igrejas }],
+          },
+          {
+            element: <RotaComPermissao permissao="Membros.Ver" />,
+            children: [
+              { path: "membros", Component: Membros },
+              { path: "membros/:id", Component: DetalheDoMembro },
+            ],
+          },
+          {
+            element: <RotaComPermissao permissao="Registros.Gerenciar" />,
+            children: [{ path: "registros", Component: Registros }],
+          },
+          {
+            element: <RotaComPermissao permissao="Financeiro.Lancar" />,
+            children: [{ path: "financeiro", Component: Financeiro }],
+          },
           { path: "*", Component: NaoEncontrada },
         ],
       },

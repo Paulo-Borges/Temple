@@ -1,5 +1,9 @@
 import { NavLink, Outlet } from "react-router";
 import type { NavLinkRenderProps } from "react-router";
+import { useUsuarioLogado } from "../api/autenticacao";
+import { mensagemDoErro } from "../api/erros";
+import { usePode } from "../autenticacao/permissoes";
+import type { Permissao } from "../autenticacao/permissoes";
 import { Cabecalho } from "./Cabecalho";
 import { MenuDoUsuario } from "./MenuDoUsuario";
 import { Saudacao } from "./Saudacao";
@@ -7,14 +11,24 @@ import { Saudacao } from "./Saudacao";
 type ItemDoMenu = {
   caminho: string;
   rotulo: string;
+  // null: qualquer pessoa logada vê o item.
+  permissao: Permissao | null;
 };
 
 const itensDoMenu: readonly ItemDoMenu[] = [
-  { caminho: "/", rotulo: "Início" },
-  { caminho: "/igrejas", rotulo: "Igrejas" },
-  { caminho: "/membros", rotulo: "Membros" },
-  { caminho: "/registros", rotulo: "Registros" },
-  { caminho: "/financeiro", rotulo: "Financeiro" },
+  { caminho: "/", rotulo: "Início", permissao: null },
+  { caminho: "/igrejas", rotulo: "Igrejas", permissao: "Igrejas.Ver" },
+  { caminho: "/membros", rotulo: "Membros", permissao: "Membros.Ver" },
+  {
+    caminho: "/registros",
+    rotulo: "Registros",
+    permissao: "Registros.Gerenciar",
+  },
+  {
+    caminho: "/financeiro",
+    rotulo: "Financeiro",
+    permissao: "Financeiro.Lancar",
+  },
 ];
 
 // O NavLink chama esta função a cada renderização e diz se o link é o da página atual.
@@ -29,6 +43,12 @@ function classeDoLink({ isActive }: NavLinkRenderProps): string {
 
 // A moldura de todas as páginas: cabeçalho, menu e, no <Outlet />, a página da rota atual.
 export function LayoutPrincipal() {
+  const pode = usePode();
+  // Cada perfil vê só o que pode usar.
+  const itensVisiveis = itensDoMenu.filter(
+    (item) => item.permissao === null || pode(item.permissao),
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <Cabecalho titulo="Temple" subtitulo="Sistema de gestão de igrejas">
@@ -43,7 +63,7 @@ export function LayoutPrincipal() {
         className="border-b border-slate-200 bg-white"
       >
         <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-6 py-2">
-          {itensDoMenu.map((item) => (
+          {itensVisiveis.map((item) => (
             <li key={item.caminho}>
               {/* end: o "/" só fica ativo no início, e não em toda rota que começa com "/". */}
               <NavLink
@@ -59,8 +79,34 @@ export function LayoutPrincipal() {
       </nav>
 
       <main className="mx-auto max-w-5xl px-6 py-10">
-        <Outlet />
+        <ConteudoDaPagina />
       </main>
     </div>
   );
+}
+
+// As páginas dependem dos perfis: só aparecem depois que o /me respondeu.
+function ConteudoDaPagina() {
+  const usuario = useUsuarioLogado();
+
+  if (usuario.isPending) {
+    return <p className="text-sm text-slate-500">Carregando o seu perfil…</p>;
+  }
+
+  if (usuario.isError) {
+    return (
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p>{mensagemDoErro(usuario.error)}</p>
+        <button
+          type="button"
+          onClick={() => void usuario.refetch()}
+          className="mt-3 rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800"
+        >
+          Tentar de novo
+        </button>
+      </div>
+    );
+  }
+
+  return <Outlet />;
 }
