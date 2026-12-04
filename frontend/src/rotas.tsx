@@ -3,7 +3,9 @@ import { RotaComPermissao } from "./autenticacao/RotaComPermissao";
 import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { Aniversariantes } from "./paginas/Aniversariantes";
+import { BatismoDoMembro } from "./paginas/BatismoDoMembro";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
+import { EditarApresentacao } from "./paginas/EditarApresentacao";
 import { EditarIgreja } from "./paginas/EditarIgreja";
 import { EditarMembro } from "./paginas/EditarMembro";
 import { Financeiro } from "./paginas/Financeiro";
@@ -12,6 +14,7 @@ import { Inicio } from "./paginas/Inicio";
 import { Login } from "./paginas/Login";
 import { Membros } from "./paginas/Membros";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
+import { NovaApresentacao } from "./paginas/NovaApresentacao";
 import { NovaFilial } from "./paginas/NovaFilial";
 import { NovaMatriz } from "./paginas/NovaMatriz";
 import { NovoMembro } from "./paginas/NovoMembro";
@@ -70,6 +73,13 @@ export const roteador = createBrowserRouter([
                   { path: "membros/:id/editar", Component: EditarMembro },
                 ],
               },
+              // O batismo é um registro: para ver a ficha e cuidar dos registros.
+              {
+                element: <RotaComPermissao permissao="Registros.Gerenciar" />,
+                children: [
+                  { path: "membros/:id/batismo", Component: BatismoDoMembro },
+                ],
+              },
             ],
           },
           {
@@ -78,7 +88,17 @@ export const roteador = createBrowserRouter([
           },
           {
             element: <RotaComPermissao permissao="Registros.Gerenciar" />,
-            children: [{ path: "registros", Component: Registros }],
+            children: [
+              { path: "registros", Component: Registros },
+              {
+                path: "registros/apresentacoes/nova",
+                Component: NovaApresentacao,
+              },
+              {
+                path: "registros/apresentacoes/:id/editar",
+                Component: EditarApresentacao,
+              },
+            ],
           },
           {
             element: <RotaComPermissao permissao="Financeiro.Lancar" />,

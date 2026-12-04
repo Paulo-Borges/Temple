@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1 |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A |
 | — | [Git](#git) | — |
 
 ---
@@ -499,6 +499,41 @@
 
 **Um resumo no Início e a página completa: o que muda entre os dois?**
 > O resumo responde uma pergunta só ("quem faz aniversário agora?") e aponta para o resto: poucos itens (aqui até 5), o recorte mais útil (de hoje até o fim do mês), "e mais N" e o link "Ver todos". O vazio também muda: no painel é "Ninguém mais faz aniversário neste mês", porque pode haver quem já fez; na página é "Ninguém faz aniversário em …". Filtros, troca de mês e links para a ficha ficam na página.
+
+### Aula 8.2A: Registros de batismo e de apresentação de criança
+
+**A API responde 404 quando o membro ainda não tem batismo. A tela deve tratar isso como erro?**
+> Não: para a tela, "ainda não tem" é um **estado**, não uma falha. A função que busca converte o 404 em `null` (`catch` → `if (status === 404) return null; throw erro;`), e o tipo passa a ser `BatismoResponse | null`, o que obriga quem usa a tratar a ausência. Os outros erros (401, 500, rede) continuam sendo erros. O cuidado é o contexto: o 404 também viria de um membro que não existe, por isso a tela só pergunta pelo batismo depois de carregar o membro.
+
+**Como validar no Zod uma regra que depende de um dado de fora do formulário?**
+> Com uma **fábrica de esquemas**: uma função que recebe o dado e devolve o esquema, como `criarEsquemaDoBatismo(dataNascimento)`, cujo `refine` usa a data por *closure*. O tipo sai de `z.input<ReturnType<typeof criarEsquemaDoBatismo>>`. O resolver pode ser recriado a cada render sem `useMemo`: montar um esquema é barato e o React Hook Form usa sempre o mais recente.
+
+**Como validar regras que envolvem mais de um campo (pai ou mãe, uma data contra outra)?**
+> Com `refine` (ou `superRefine`) no **objeto**, depois do `z.object({...})`: ele recebe todos os campos já transformados, e o `path` diz embaixo de qual campo a mensagem aparece (`path: ["nomeDoPai"]`), o que o React Hook Form respeita, inclusive com o `aria-invalid`. No Zod 4, esse `refine` roda **mesmo quando um campo já falhou**: as mensagens aparecem todas juntas, mas a regra precisa ignorar valores incompletos (uma data vazia) para não gerar um erro falso.
+
+**`Omit`, `Pick` e `Partial`: quando usar cada um?**
+> São tipos utilitários que derivam um tipo de outro. `Omit<T, "chave">` tira chaves (o PUT da apresentação é o cadastro sem a igreja); `Pick<T, "a" | "b">` fica só com algumas; `Partial<T>` torna todas opcionais (útil num PATCH). A vantagem é ter uma fonte só: um campo novo no tipo base aparece nos derivados. Cuidado com o `Partial` num contrato: ele aceita objetos vazios, então use só quando a API realmente aceitar a ausência.
+
+**Como reaproveitar uma função entre formulários com tipos diferentes sem perder a tipagem?**
+> Com um **genérico com restrição**: `mostrarErroDaApi<Campos extends FieldValues>(erro, setError: UseFormSetError<Campos>, ehCampo: (chave: string) => chave is Path<Campos>, campoDoConflito: Path<Campos> | null)`. O TypeScript deduz `Campos` pelo `setError` de cada formulário e confere que `"cnpj"` é um caminho dele. O `extends FieldValues` limita o genérico ao que o React Hook Form aceita. O *type guard* entra como parâmetro, e o "parecido, mas diferente" (o 409 só da igreja) vira um argumento.
+
+**O que é a "regra de três" e quando ela manda extrair?**
+> Uma heurística: na primeira duplicação, tolere; na terceira ocorrência, extraia. Com dois casos, ainda não se sabe o que é comum e o que é acidental; com três ou quatro, o padrão aparece. No Temple, o tratamento dos erros da API ficou duplicado na Igreja e no Membro (7.4B) e foi extraído quando chegaram o batismo e a apresentação. Já um código **idêntico** do mesmo conceito (o filtro de igreja, o bloco de endereço) é extraído na hora.
+
+**Um formulário que registra (POST) ou corrige (PUT): como escolher?**
+> Pelo próprio dado: com `batismo === null`, o `mutationFn` chama o POST; com um batismo, o PUT. Funciona quando os dois usam o mesmo corpo e levam ao mesmo lugar. Quando o corpo ou o destino mudam (cadastro × edição de membro), é mais claro a página passar o `salvar` e o `modo` para o formulário.
+
+**Por que não usar `useMemo` em tudo "por garantia"?**
+> Porque memorizar também custa (guardar o valor, comparar as dependências) e polui o código. O `useMemo` serve para cálculos caros ou para manter a **mesma referência** quando ela importa: uma dependência de `useEffect`, uma prop de componente com `memo`. Recriar um objeto barato a cada render, sem ninguém depender da referência, não é problema. (Com o React Compiler, boa parte dessa memorização passa a ser automática.)
+
+**Como esconder um texto da tela sem escondê-lo do leitor de tela?**
+> Com a classe `sr-only` (*screen reader only*): o texto sai do visual, mas continua na árvore de acessibilidade. Serve para o título de uma coluna só com botões ("Ações"), um rótulo de ícone ou uma instrução extra. `display: none` e `visibility: hidden` escondem dos dois; `aria-hidden="true"` faz o contrário (fica na tela e sai do leitor).
+
+**Duas consultas para a mesma tela: em série ou em paralelo?**
+> Em paralelo, sempre que uma não depender da outra: dois `useQuery` no mesmo componente disparam juntos. A tela espera as duas (`a.isPending || b.isPending`) e mostra o erro de qualquer uma. Em série só quando a segunda precisa de um dado da primeira (o id que vem da resposta); aí se usa `enabled: valor !== undefined` ou um componente filho que só aparece com o primeiro dado.
+
+**Onde colocar uma rota de algo que pertence a outra entidade?**
+> Na URL do dono, como na API: o batismo é do membro (`/membros/:id/batismo`, como `/api/membros/{id}/batismo`); a apresentação não pertence a ninguém (`/registros/apresentacoes/...`). Cada rota exige a sua permissão somada à do grupo: o batismo pede `Membros.Ver` e `Registros.Gerenciar`, com dois porteiros aninhados.
 
 ---
 

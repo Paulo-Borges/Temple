@@ -3,10 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import type { Path } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { errosDosCampos, mensagemDoErro, statusDoErro } from "../api/erros";
 import { CHAVE_DAS_IGREJAS, esquemaDaIgreja } from "../api/igrejas";
 import type { CamposDaIgreja, IgrejaValidada } from "../api/igrejas";
 import type { IgrejaResponse } from "../api/tipos/igrejas";
+import { mostrarErroDaApi } from "../formularios/errosDaApi";
 import { CamposDoEndereco } from "./CamposDoEndereco";
 import { CampoDeTexto } from "./CamposDoFormulario";
 
@@ -63,49 +63,6 @@ export function FormularioDaIgreja({
     return getFieldState(campo, formState).error;
   }
 
-  // Leva os erros da API para onde o usuário consegue corrigi-los.
-  function mostrarErroDaApi(erro: Error) {
-    const erros = errosDosCampos(erro);
-
-    if (erros !== null) {
-      const semCampo: string[] = [];
-      let primeiro = true;
-
-      for (const [chave, mensagens] of erros) {
-        if (ehCampoDaIgreja(chave)) {
-          // shouldFocus: o cursor vai para o primeiro campo com erro.
-          setError(
-            chave,
-            { type: "servidor", message: mensagens.join(" ") },
-            { shouldFocus: primeiro },
-          );
-          primeiro = false;
-        } else {
-          semCampo.push(...mensagens);
-        }
-      }
-
-      if (semCampo.length > 0) {
-        setError("root", { type: "servidor", message: semCampo.join(" ") });
-      }
-
-      return;
-    }
-
-    // 409: o único conflito do cadastro é o CNPJ repetido.
-    if (statusDoErro(erro) === 409) {
-      setError(
-        "cnpj",
-        { type: "servidor", message: mensagemDoErro(erro) },
-        { shouldFocus: true },
-      );
-      return;
-    }
-
-    // O resto (regra de negócio, permissão, API fora) vai para o topo do formulário.
-    setError("root", { type: "servidor", message: mensagemDoErro(erro) });
-  }
-
   const gravacao = useMutation({
     mutationFn: salvar,
     onSuccess: () => {
@@ -115,7 +72,9 @@ export function FormularioDaIgreja({
       });
       void navegar("/igrejas");
     },
-    onError: mostrarErroDaApi,
+    // 409: o único conflito do cadastro é o CNPJ repetido.
+    onError: (erro) =>
+      mostrarErroDaApi(erro, setError, ehCampoDaIgreja, "cnpj"),
   });
 
   // Só é chamada pelo handleSubmit quando o Zod aprovou os dados, já transformados.

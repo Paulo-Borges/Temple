@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import type { Path } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { errosDosCampos, mensagemDoErro } from "../api/erros";
 import { CHAVE_DOS_MEMBROS, esquemaDoMembro } from "../api/membros";
 import type { CamposDoMembro, MembroValidado } from "../api/membros";
 import type { Guid } from "../api/tipos/comum";
@@ -14,6 +13,7 @@ import {
   TIPOS_DE_CARGO,
 } from "../api/tipos/enums";
 import type { MembroResponse } from "../api/tipos/membros";
+import { mostrarErroDaApi } from "../formularios/errosDaApi";
 import { CamposDoEndereco } from "./CamposDoEndereco";
 import { CampoDeSelecao, CampoDeTexto } from "./CamposDoFormulario";
 import type { OpcaoDeSelecao } from "./CamposDoFormulario";
@@ -81,36 +81,6 @@ export function FormularioDoMembro({
     return getFieldState(campo, formState).error;
   }
 
-  function mostrarErroDaApi(erro: Error) {
-    const erros = errosDosCampos(erro);
-
-    if (erros === null) {
-      // 404 (igreja fora do alcance), 422 (igreja inativa), 403, API fora...
-      setError("root", { type: "servidor", message: mensagemDoErro(erro) });
-      return;
-    }
-
-    const semCampo: string[] = [];
-    let primeiro = true;
-
-    for (const [chave, mensagens] of erros) {
-      if (ehCampoDoMembro(chave)) {
-        setError(
-          chave,
-          { type: "servidor", message: mensagens.join(" ") },
-          { shouldFocus: primeiro },
-        );
-        primeiro = false;
-      } else {
-        semCampo.push(...mensagens);
-      }
-    }
-
-    if (semCampo.length > 0) {
-      setError("root", { type: "servidor", message: semCampo.join(" ") });
-    }
-  }
-
   const gravacao = useMutation({
     mutationFn: salvar,
     // O onSuccess recebe a resposta da API: o membro gravado, com o id.
@@ -120,7 +90,7 @@ export function FormularioDoMembro({
       });
       void navegar(`/membros/${membro.id}`);
     },
-    onError: mostrarErroDaApi,
+    onError: (erro) => mostrarErroDaApi(erro, setError, ehCampoDoMembro, null),
   });
 
   function enviar(dados: MembroValidado) {

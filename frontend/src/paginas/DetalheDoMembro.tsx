@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
+import { useBatismo } from "../api/batismos";
 import { mensagemDoErro } from "../api/erros";
 import { ehGuid, formatarData, formatarDataEHora } from "../api/formatos";
 import { useIgreja } from "../api/igrejas";
@@ -112,6 +113,11 @@ function FichaDoMembro({ id }: { id: Guid }) {
         </Item>
       </dl>
 
+      {/* O batismo só aparece para quem cuida dos registros (Pastor e Secretário). */}
+      {pode("Registros.Gerenciar") && (
+        <BatismoNaFicha membroId={id} membroAtivo={dados.ativo} />
+      )}
+
       <HistoricoDeCargos membroId={id} />
     </section>
   );
@@ -176,6 +182,71 @@ function AcoesDoMembro({ membro }: { membro: MembroResponse }) {
           {mensagemDoErro(situacao.error)}
         </p>
       )}
+    </div>
+  );
+}
+
+type BatismoNaFichaProps = {
+  membroId: Guid;
+  membroAtivo: boolean;
+};
+
+function BatismoNaFicha({ membroId, membroAtivo }: BatismoNaFichaProps) {
+  return (
+    <section>
+      <h3 className="font-semibold text-temple-azul">Batismo</h3>
+      <div className="mt-3">
+        <ConteudoDoBatismo membroId={membroId} membroAtivo={membroAtivo} />
+      </div>
+    </section>
+  );
+}
+
+function ConteudoDoBatismo({ membroId, membroAtivo }: BatismoNaFichaProps) {
+  const batismo = useBatismo(membroId);
+
+  if (batismo.isPending) {
+    return <p className="text-sm text-slate-500">Carregando o batismo…</p>;
+  }
+
+  if (batismo.isError) {
+    return (
+      <p className="text-sm text-red-700">{mensagemDoErro(batismo.error)}</p>
+    );
+  }
+
+  // null: a API respondeu 404, ou seja, ainda não há batismo registrado.
+  if (batismo.data === null) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
+        <p>Nenhum batismo registrado.</p>
+        {membroAtivo && (
+          <Link
+            to={`/membros/${membroId}/batismo`}
+            className={`mt-3 inline-block ${classeDaAcao}`}
+          >
+            Registrar batismo
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  const { dataBatismo, oficiante, local } = batismo.data;
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm">
+      <dl className="grid gap-4 sm:grid-cols-3">
+        <Item rotulo="Data">{formatarData(dataBatismo)}</Item>
+        <Item rotulo="Oficiante">{oficiante}</Item>
+        <Item rotulo="Local">{local === null ? "Não informado" : local}</Item>
+      </dl>
+      <Link
+        to={`/membros/${membroId}/batismo`}
+        className={`mt-4 inline-block ${classeDaAcao}`}
+      >
+        Corrigir batismo
+      </Link>
     </div>
   );
 }
