@@ -11,7 +11,7 @@
 | Módulo | Tema | Aulas com perguntas |
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
-| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A |
+| 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | — | [Git](#git) | — |
 
 ---
@@ -406,6 +406,53 @@
 
 **Como reaproveitar um campo de formulário sem perder a tipagem do `<input>`?**
 > Com `ComponentProps<"input">`, que são todas as props do `<input>`, e um `Omit` das que o componente controla (`id`, `className` e as chaves do `register`, para ninguém passar um `onChange` que brigue com o do React Hook Form). O registro é espalhado por último, para não ser sobrescrito. O `aria-invalid` e o `aria-describedby` ligam o erro ao campo para o leitor de tela.
+
+### Aula 7.4B: Telas de Membros (filtros na URL, *debounce*, paginação e ficha)
+
+**Onde guardar os filtros e a página de uma lista: estado ou URL?**
+> Na **URL** (`?nome=ana&cargo=Diacono&pagina=2`), lida com `useSearchParams`. A URL vira a fonte da verdade, e os filtros são **estado derivado**, recalculados a cada render. O ganho: o F5 mantém a busca, o "voltar" do navegador desfaz um filtro e o link pode ser copiado e enviado já com a busca aberta. Com `useState`, tudo isso se perde. O estado local fica para o que é passageiro e não precisa ser compartilhado (um menu aberto, um rascunho).
+
+**Por que desconfiar dos parâmetros da URL?**
+> Porque a URL é **entrada do usuário**: qualquer um digita `?cargo=Xyz&pagina=abc`. Cada parâmetro passa por uma conferência antes de virar filtro: o cargo por um *type guard* contra a lista dos cargos, a página por `Number.isInteger(...) && pagina >= 1` e o id por um formato de Guid. O que não passa vira "sem filtro". No Temple, um cargo inventado faria o ASP.NET responder 400; com a conferência, o link estragado só mostra a lista inteira.
+
+**`push` ou `replace` ao mudar a URL?**
+> O `push` cria uma entrada no histórico, e o `replace` troca a atual. Para um filtro escolhido num *select*, `push`: o "voltar" desfaz a escolha. Para o texto digitado, `replace`: senão, o "voltar" passaria por cada letra ("Mari", "Mar", "Ma"...). No React Router, é a opção `{ replace: true }` do `setSearchParams`.
+
+**O que é *debounce* e como implementar num Hook?**
+> É esperar o valor **parar de mudar** por um tempo antes de agir: digitar "Maria" faz uma busca, e não cinco. O Hook guarda o valor atrasado num `useState`; um `useEffect` marca um `setTimeout` a cada mudança e, na **limpeza**, desmarca o anterior com `clearTimeout`. Só o último temporizador sobrevive. O detalhe importante: o campo mostra o texto na hora, e só a **consulta** recebe o valor atrasado, então a digitação nunca trava.
+
+***Debounce* × *throttle*?**
+> O *debounce* espera a calmaria e age **uma vez no fim** (busca ao digitar, salvar rascunho). O *throttle* age **no máximo uma vez a cada intervalo**, mesmo com eventos contínuos (rolagem, redimensionar a janela, posição do mouse). Para busca, *debounce*.
+
+**Por que o objeto dos filtros entra na *query key*?**
+> Porque cada combinação de filtros é um resultado diferente, e a chave identifica o cache. O TanStack Query compara a chave **pelo conteúdo** (não pela referência), então `{ pagina: 2 }` agora e `{ pagina: 2 }` depois são a mesma consulta: voltar para uma página já vista é instantâneo. Com a chave começando em `["membros"]`, um `invalidateQueries` marca como velhas todas as listas, de qualquer filtro, a ficha e o histórico de uma vez.
+
+**O que faz o `placeholderData: keepPreviousData`?**
+> Mantém na tela os dados da chave **anterior** enquanto a nova carrega, com `isPlaceholderData = true`. Sem ele, cada troca de página ou de filtro voltaria ao estado de carregamento, e a tabela sumiria e voltaria (*layout shift*). Com ele, a tabela antiga fica apagada e os botões de página travam até a nova chegar, para dois cliques rápidos não pularem uma página não vista. (Na v4 do TanStack Query, a opção se chamava `keepPreviousData: true`.)
+
+**Paginação por *offset* (página) ou por cursor?**
+> Por *offset* (`pagina` e `tamanhoPagina`, com `Skip`/`Take` no banco) é simples, permite pular para qualquer página e mostrar "Página 2 de 5". O custo: em tabelas enormes o `OFFSET` fica lento, e um registro inserido no meio desloca os itens entre páginas. Por **cursor** ("depois do id X") é estável e rápido em qualquer tamanho, ideal para rolagem infinita, mas não sabe pular para a página 7. Para um cadastro de membros com filtros, *offset* basta.
+
+**Como tornar um Hook "condicional" sem quebrar a regra dos Hooks?**
+> Pondo o Hook dentro de um **componente filho** que só é desenhado sob a condição. O Líder vê membros, mas não pode ver igrejas: o `useIgrejas()` fica no `FiltroDeIgreja`, desenhado só com `pode("Igrejas.Ver")`. A consulta só existe quando o componente existe, e para o Líder nenhuma chamada vai para `/api/igrejas`. Outra saída é a opção `enabled: false` do `useQuery`, mas aí a regra de quem vê fica espalhada no Hook.
+
+**O que é uma união discriminada e quando usar numa prop?**
+> Uma união de objetos com um campo literal em comum (o **discriminante**): `{ tipo: "cadastro"; opcoesDeIgreja: ... } | { tipo: "edicao"; membroId: Guid }`. Depois de `if (modo.tipo === "cadastro")`, o TypeScript estreita o tipo e só então deixa ler `opcoesDeIgreja`. Serve quando cada variante precisa de dados diferentes: evita props opcionais soltas e torna impossível montar uma combinação inválida, como uma edição com lista de igrejas. É o mesmo mecanismo do `isPending`/`isError`/`data` do `useQuery`.
+
+**Como reaproveitar um bloco de campos (o endereço) em dois formulários com tipos diferentes?**
+> Em vez de receber o `register` de um formulário específico, o componente recebe **funções**: `registrar(campo)` e `erroDo(campo)`, onde `campo` é `keyof` do tipo do endereço. Cada formulário responde com `` (campo) => register(`endereco.${campo}`) ``. O *template literal* é tipado: o TypeScript calcula `"endereco.logradouro" | ...` e confere contra os caminhos do formulário, e um prefixo errado não compila. É inversão de controle: o filho pergunta, o pai sabe responder.
+
+**Quando extrair código repetido?**
+> Quando a repetição é **do mesmo conceito** e tende a mudar junto. O endereço é idêntico na Igreja e no Membro (o mesmo `EnderecoDto` e o mesmo esquema), então virou um componente. O tratamento dos erros da API é parecido, mas não igual (a Igreja tem o 409 do CNPJ, o Membro não): uma função genérica para dois casos diferentes cria mais complexidade do que tira. A regra prática é a **regra de três**: duplicou uma vez, tudo bem; na terceira, extraia.
+
+**Por que uma data sem hora pode aparecer um dia antes na tela?**
+> `new Date("1990-05-05")` é lido como **meia-noite em UTC**; formatado no fuso do Brasil (UTC−3), vira 04/05 às 21h. Para uma data pura (nascimento, fundação), formate em UTC (`Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" })`) ou monte o texto sem `Date`. Uma data com hora e fuso (`2026-11-27T15:24:25-03:00`) é um instante de verdade e deve ser formatada no fuso de quem vê.
+
+**Qual HTML usar numa lista de dados, numa ficha e num histórico?**
+> Dados em linhas e colunas: `<table>` com `<th scope="col">`, para o leitor de tela anunciar o cabeçalho com cada célula. Pares "campo: valor" numa ficha: a lista de descrição `<dl>` com `<dt>` e `<dd>`. Uma sequência em que a ordem importa (o histórico de cargos): `<ol>`. E as regiões ganham nome: `role="search"` na busca e `<nav aria-label="Paginação">`, que o leitor de tela permite acessar direto.
+
+**Uma URL antiga pede a página 9 de uma lista que agora tem 2. O que mostrar?**
+> Não "nenhum resultado", que seria mentira: a API devolve `itens: []` com `totalItens > 0`. A tela explica ("A página 9 não existe: a lista tem 2 páginas.") e oferece "Ir para a primeira página". É um estado a mais além dos quatro de sempre (carregando, erro, vazio, sucesso), e aparece toda vez que a paginação vive na URL.
 
 ---
 

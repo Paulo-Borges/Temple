@@ -3,12 +3,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import type { Path } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { UFS } from "../api/endereco";
 import { errosDosCampos, mensagemDoErro, statusDoErro } from "../api/erros";
 import { CHAVE_DAS_IGREJAS, esquemaDaIgreja } from "../api/igrejas";
 import type { CamposDaIgreja, IgrejaValidada } from "../api/igrejas";
 import type { IgrejaResponse } from "../api/tipos/igrejas";
-import { CampoDeSelecao, CampoDeTexto } from "./CamposDoFormulario";
+import { CamposDoEndereco } from "./CamposDoEndereco";
+import { CampoDeTexto } from "./CamposDoFormulario";
 
 // Os caminhos dos campos, no formato que a API usa nas chaves do erro 400.
 // O satisfies confere que cada um é um caminho de verdade dos CamposDaIgreja.
@@ -184,65 +184,10 @@ export function FormularioDaIgreja({
         )}
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-6">
-        <legend className="mb-2 text-sm font-semibold text-temple-azul">
-          Endereço
-        </legend>
-        <div className="sm:col-span-4">
-          <CampoDeTexto
-            rotulo="Logradouro"
-            autoComplete="address-line1"
-            registro={register("endereco.logradouro")}
-            erro={erroDo("endereco.logradouro")}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <CampoDeTexto
-            rotulo="Número"
-            registro={register("endereco.numero")}
-            erro={erroDo("endereco.numero")}
-          />
-        </div>
-        <div className="sm:col-span-3">
-          <CampoDeTexto
-            rotulo="Complemento (opcional)"
-            registro={register("endereco.complemento")}
-            erro={erroDo("endereco.complemento")}
-          />
-        </div>
-        <div className="sm:col-span-3">
-          <CampoDeTexto
-            rotulo="Bairro"
-            registro={register("endereco.bairro")}
-            erro={erroDo("endereco.bairro")}
-          />
-        </div>
-        <div className="sm:col-span-3">
-          <CampoDeTexto
-            rotulo="Cidade"
-            autoComplete="address-level2"
-            registro={register("endereco.cidade")}
-            erro={erroDo("endereco.cidade")}
-          />
-        </div>
-        <div className="sm:col-span-1">
-          <CampoDeSelecao
-            rotulo="UF"
-            opcoes={UFS}
-            registro={register("endereco.uf")}
-            erro={erroDo("endereco.uf")}
-          />
-        </div>
-        <div className="sm:col-span-2">
-          <CampoDeTexto
-            rotulo="CEP"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            registro={register("endereco.cep")}
-            erro={erroDo("endereco.cep")}
-          />
-        </div>
-      </fieldset>
+      <CamposDoEndereco
+        registrar={(campo) => register(`endereco.${campo}`)}
+        erroDo={(campo) => erroDo(`endereco.${campo}`)}
+      />
 
       <div className="flex items-center justify-end gap-3">
         <Link

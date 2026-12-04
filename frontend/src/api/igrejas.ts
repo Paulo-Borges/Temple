@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "./cliente";
 import { esquemaDoEndereco } from "./endereco";
+import { hojeIso } from "./formatos";
 import type { Guid } from "./tipos/comum";
 import type {
   AtualizarIgrejaRequest,
@@ -96,15 +97,6 @@ export async function ativarIgreja(id: Guid): Promise<void> {
 
 export async function desativarIgreja(id: Guid): Promise<void> {
   await api.post(`/api/igrejas/${id}/desativar`);
-}
-
-// A data de hoje no fuso do navegador, no formato do <input type="date">.
-function hojeIso(): string {
-  const agora = new Date();
-  const mes = String(agora.getMonth() + 1).padStart(2, "0");
-  const dia = String(agora.getDate()).padStart(2, "0");
-
-  return `${agora.getFullYear()}-${mes}-${dia}`;
 }
 
 // Espelho do CriarIgrejaRequestValidator.cs (e das RegrasDaIgreja.cs).

@@ -46,8 +46,16 @@ export function CampoDeTexto({
   );
 }
 
+// O valor que vai para o formulário e o texto que a pessoa vê.
+export type OpcaoDeSelecao = {
+  valor: string;
+  rotulo: string;
+};
+
 type CampoDeSelecaoProps = BaseDoCampo & {
-  opcoes: readonly string[];
+  opcoes: readonly OpcaoDeSelecao[];
+  // O texto da primeira opção, a de valor "": "Selecione", "Sem grupo"...
+  textoDaOpcaoVazia: string;
 };
 
 export function CampoDeSelecao({
@@ -55,6 +63,7 @@ export function CampoDeSelecao({
   registro,
   erro,
   opcoes,
+  textoDaOpcaoVazia,
 }: CampoDeSelecaoProps) {
   const id = registro.name;
 
@@ -70,10 +79,10 @@ export function CampoDeSelecao({
         className={classeDoCampo}
         {...registro}
       >
-        <option value="">Selecione</option>
+        <option value="">{textoDaOpcaoVazia}</option>
         {opcoes.map((opcao) => (
-          <option key={opcao} value={opcao}>
-            {opcao}
+          <option key={opcao.valor} value={opcao.valor}>
+            {opcao.rotulo}
           </option>
         ))}
       </select>

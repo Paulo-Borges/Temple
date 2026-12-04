@@ -31,6 +31,9 @@ export const UFS = [
   "TO",
 ] as const;
 
+// As UFs no formato do <select>: o valor e o texto são a própria sigla.
+export const OPCOES_DE_UF = UFS.map((uf) => ({ valor: uf, rotulo: uf }));
+
 // Espelho do EnderecoDtoValidator.cs. O EnderecoDto vai servir também para Membros (7.4B).
 export const esquemaDoEndereco = z.object({
   logradouro: z
@@ -66,3 +69,6 @@ export const esquemaDoEndereco = z.object({
     .trim()
     .regex(/^\d{5}-?\d{3}$/, "Informe os 8 números do CEP (ex.: 01001-000)."),
 });
+
+// Os campos do endereço no formulário (o que entra no esquema).
+export type CamposDoEndereco = z.input<typeof esquemaDoEndereco>;

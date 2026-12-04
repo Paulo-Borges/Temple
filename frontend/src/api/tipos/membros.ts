@@ -26,3 +26,21 @@ export type HistoricoCargoResponse = {
   promovidoPorNome: string | null;
   registradoEm: DataHoraIso | null;
 };
+
+// POST /api/membros
+export type CriarMembroRequest = {
+  nome: string;
+  dataNascimento: DataIso;
+  endereco: EnderecoDto;
+  igrejaId: Guid;
+  cargoAtual: TipoCargo;
+  grupo: GrupoMembro | null;
+};
+
+// PUT /api/membros/{id}: a data de nascimento e a igreja não mudam, e o cargo
+// muda pela promoção (aula 8.3).
+export type AtualizarMembroRequest = {
+  nome: string;
+  endereco: EnderecoDto;
+  grupo: GrupoMembro | null;
+};

@@ -1,15 +1,34 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
+import { mensagemDoErro } from "../api/erros";
+import { ehGuid, formatarData, formatarDataEHora } from "../api/formatos";
+import { useIgreja } from "../api/igrejas";
+import {
+  ativarMembro,
+  CHAVE_DOS_MEMBROS,
+  desativarMembro,
+  useHistoricoDeCargos,
+  useMembro,
+} from "../api/membros";
+import type { Guid } from "../api/tipos/comum";
+import { ROTULOS_DE_CARGO, ROTULOS_DE_GRUPO } from "../api/tipos/enums";
+import type { MembroResponse } from "../api/tipos/membros";
+import { usePode } from "../autenticacao/permissoes";
 
-// 8-4-4-4-12 caracteres hexadecimais, o formato do Guid do C#.
-const FORMATO_DE_GUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const classeDoLink =
+  "text-sm font-medium text-temple-azul underline hover:no-underline";
 
+const classeDaAcao =
+  "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60";
+
+// /membros/:id
 export function DetalheDoMembro() {
-  // O ":id" da rota "membros/:id". O tipo é string | undefined: o TypeScript não
-  // sabe em qual rota este componente está, então obriga a tratar a ausência.
+  // O tipo é string | undefined: o TypeScript não sabe em qual rota este componente está.
   const { id } = useParams();
 
-  if (id === undefined || !FORMATO_DE_GUID.test(id)) {
+  // Um id fora do formato nem vai para a API.
+  if (id === undefined || !ehGuid(id)) {
     return (
       <section>
         <h2 className="text-lg font-semibold text-temple-azul">
@@ -18,31 +37,217 @@ export function DetalheDoMembro() {
         <p className="mt-2 text-sm text-slate-600">
           “{id}” não é o id de um membro.
         </p>
-        <Link
-          to="/membros"
-          className="mt-4 inline-block text-sm font-medium text-temple-azul underline hover:no-underline"
-        >
+        <Link to="/membros" className={`mt-4 inline-block ${classeDoLink}`}>
           Voltar para Membros
         </Link>
       </section>
     );
   }
 
+  return <FichaDoMembro id={id} />;
+}
+
+function FichaDoMembro({ id }: { id: Guid }) {
+  const membro = useMembro(id);
+  const pode = usePode();
+
+  if (membro.isPending) {
+    return <p className="text-sm text-slate-500">Carregando o membro…</p>;
+  }
+
+  if (membro.isError) {
+    return (
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p>{mensagemDoErro(membro.error)}</p>
+        <Link to="/membros" className="mt-3 inline-block font-medium underline">
+          Voltar para Membros
+        </Link>
+      </div>
+    );
+  }
+
+  const dados = membro.data;
+  const { endereco } = dados;
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <Link to="/membros" className={classeDoLink}>
+          ← Membros
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-temple-azul">
+            {dados.nome}
+          </h2>
+          {!dados.ativo && (
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+              Inativo
+            </span>
+          )}
+        </div>
+        {pode("Membros.Gerenciar") && <AcoesDoMembro membro={dados} />}
+      </div>
+
+      <dl className="grid gap-4 rounded-lg border border-slate-200 bg-white p-6 text-sm shadow-sm sm:grid-cols-2">
+        <Item rotulo="Matrícula">{dados.matricula}</Item>
+        <Item rotulo="Data de nascimento">
+          {formatarData(dados.dataNascimento)}
+        </Item>
+        <Item rotulo="Cargo">{ROTULOS_DE_CARGO[dados.cargoAtual]}</Item>
+        <Item rotulo="Grupo">
+          {dados.grupo === null ? "Sem grupo" : ROTULOS_DE_GRUPO[dados.grupo]}
+        </Item>
+        {/* Os Líderes veem membros, mas não as igrejas (GET /api/igrejas/{id} daria 403). */}
+        {pode("Igrejas.Ver") && (
+          <Item rotulo="Igreja">
+            <NomeDaIgreja id={dados.igrejaId} />
+          </Item>
+        )}
+        <Item rotulo="Endereço">
+          {endereco.logradouro}, {endereco.numero}
+          {endereco.complemento === null ? "" : ` (${endereco.complemento})`}
+          <br />
+          {endereco.bairro} · {endereco.cidade}/{endereco.uf} · CEP{" "}
+          {endereco.cep}
+        </Item>
+      </dl>
+
+      <HistoricoDeCargos membroId={id} />
+    </section>
+  );
+}
+
+// <dt> é o rótulo e <dd> o valor: a lista de descrição é a tag certa para "campo: valor".
+function Item({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="font-medium text-slate-500">{rotulo}</dt>
+      <dd className="mt-1 text-slate-800">{children}</dd>
+    </div>
+  );
+}
+
+function NomeDaIgreja({ id }: { id: Guid }) {
+  const igreja = useIgreja(id);
+
+  if (igreja.isPending) {
+    return <span className="text-slate-400">Carregando…</span>;
+  }
+
+  if (igreja.isError) {
+    return <span className="text-slate-400">Não foi possível carregar.</span>;
+  }
+
+  return <>{igreja.data.nome}</>;
+}
+
+function AcoesDoMembro({ membro }: { membro: MembroResponse }) {
+  const clienteDeConsultas = useQueryClient();
+
+  const situacao = useMutation({
+    mutationFn: () =>
+      membro.ativo ? desativarMembro(membro.id) : ativarMembro(membro.id),
+    // A ficha e as listas mudam: o botão só volta quando a ficha nova chegou.
+    onSuccess: () =>
+      clienteDeConsultas.invalidateQueries({ queryKey: CHAVE_DOS_MEMBROS }),
+  });
+
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/membros/${membro.id}/editar`} className={classeDaAcao}>
+          Editar
+        </Link>
+        <button
+          type="button"
+          disabled={situacao.isPending}
+          onClick={() => situacao.mutate()}
+          className={classeDaAcao}
+        >
+          {situacao.isPending
+            ? "Salvando…"
+            : membro.ativo
+              ? "Desativar"
+              : "Ativar"}
+        </button>
+      </div>
+      {situacao.isError && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {mensagemDoErro(situacao.error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Só leitura: a promoção (o botão que grava no histórico) chega na aula 8.3.
+function HistoricoDeCargos({ membroId }: { membroId: Guid }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-temple-azul">Membro</h2>
-      <p className="mt-2 text-sm text-slate-600">
-        Id: <code className="rounded bg-slate-100 px-1">{id}</code>
-      </p>
-      <p className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-        Os dados deste membro chegam na aula 7.4, com GET /api/membros/{id}.
-      </p>
-      <Link
-        to="/membros"
-        className="mt-4 inline-block text-sm font-medium text-temple-azul underline hover:no-underline"
-      >
-        Voltar para Membros
-      </Link>
+      <h3 className="font-semibold text-temple-azul">Histórico de cargos</h3>
+      <div className="mt-3">
+        <ConteudoDoHistorico membroId={membroId} />
+      </div>
     </section>
+  );
+}
+
+function ConteudoDoHistorico({ membroId }: { membroId: Guid }) {
+  const historico = useHistoricoDeCargos(membroId);
+
+  if (historico.isPending) {
+    return <p className="text-sm text-slate-500">Carregando o histórico…</p>;
+  }
+
+  if (historico.isError) {
+    return (
+      <p className="text-sm text-red-700">{mensagemDoErro(historico.error)}</p>
+    );
+  }
+
+  if (historico.data.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
+        Nenhuma mudança de cargo registrada.
+      </p>
+    );
+  }
+
+  return (
+    // Uma <ol>: a ordem (da mais antiga para a mais nova) faz parte do dado.
+    <ol className="space-y-3">
+      {historico.data.map((mudanca) => (
+        <li
+          key={mudanca.id}
+          className="rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">
+              {formatarData(mudanca.dataPromocao)}
+            </span>
+            <span>
+              {ROTULOS_DE_CARGO[mudanca.cargoAnterior]} →{" "}
+              {ROTULOS_DE_CARGO[mudanca.cargoNovo]}
+            </span>
+            {mudanca.rebaixamento && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                Rebaixamento
+              </span>
+            )}
+          </div>
+          {mudanca.observacao !== null && (
+            <p className="mt-1 text-slate-600">{mudanca.observacao}</p>
+          )}
+          {/* Os registros antigos não têm autor nem hora: os campos vêm null. */}
+          {mudanca.promovidoPorNome !== null &&
+            mudanca.registradoEm !== null && (
+              <p className="mt-1 text-xs text-slate-500">
+                Registrado por {mudanca.promovidoPorNome} em{" "}
+                {formatarDataEHora(mudanca.registradoEm)}
+              </p>
+            )}
+        </li>
+      ))}
+    </ol>
   );
 }

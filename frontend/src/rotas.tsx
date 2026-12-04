@@ -4,6 +4,7 @@ import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
 import { EditarIgreja } from "./paginas/EditarIgreja";
+import { EditarMembro } from "./paginas/EditarMembro";
 import { Financeiro } from "./paginas/Financeiro";
 import { Igrejas } from "./paginas/Igrejas";
 import { Inicio } from "./paginas/Inicio";
@@ -12,6 +13,7 @@ import { Membros } from "./paginas/Membros";
 import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { NovaFilial } from "./paginas/NovaFilial";
 import { NovaMatriz } from "./paginas/NovaMatriz";
+import { NovoMembro } from "./paginas/NovoMembro";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
 import { Registros } from "./paginas/Registros";
 
@@ -59,6 +61,14 @@ export const roteador = createBrowserRouter([
             children: [
               { path: "membros", Component: Membros },
               { path: "membros/:id", Component: DetalheDoMembro },
+              {
+                element: <RotaComPermissao permissao="Membros.Gerenciar" />,
+                children: [
+                  // O trecho fixo "novo" ganha do dinâmico ":id" na mesma posição.
+                  { path: "membros/novo", Component: NovoMembro },
+                  { path: "membros/:id/editar", Component: EditarMembro },
+                ],
+              },
             ],
           },
           {
