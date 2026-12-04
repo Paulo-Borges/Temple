@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { mensagemDoErro } from "../api/erros";
 import { ehGuid } from "../api/formatos";
-import { useIgrejas } from "../api/igrejas";
 import { useMembros } from "../api/membros";
 import type { FiltrosDosMembros } from "../api/membros";
 import {
@@ -12,13 +11,14 @@ import {
 import type { TipoCargo } from "../api/tipos/enums";
 import type { MembroResponse } from "../api/tipos/membros";
 import { usePode } from "../autenticacao/permissoes";
-import type { OpcaoDeSelecao } from "../components/CamposDoFormulario";
+import {
+  classeDoFiltro,
+  FiltroDeIgreja,
+  FiltroDeSelecao,
+} from "../components/Filtros";
 import { useValorAtrasado } from "../hooks/useValorAtrasado";
 
 const ATRASO_DA_BUSCA_EM_MS = 400;
-
-const classeDoFiltro =
-  "mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-temple-azul focus:ring-1 focus:ring-temple-azul focus:outline-none";
 
 const OPCOES_DE_CARGO = TIPOS_DE_CARGO.map((cargo) => ({
   valor: cargo,
@@ -160,66 +160,6 @@ export function Membros() {
         <ConteudoDosMembros consulta={consulta} irParaPagina={irParaPagina} />
       </div>
     </section>
-  );
-}
-
-type FiltroDeSelecaoProps = {
-  rotulo: string;
-  valor: string;
-  opcoes: readonly OpcaoDeSelecao[];
-  textoDaOpcaoVazia: string;
-  aoMudar: (valor: string) => void;
-};
-
-// Um <select> controlado: o valor vem da URL, e a troca volta para a URL.
-function FiltroDeSelecao({
-  rotulo,
-  valor,
-  opcoes,
-  textoDaOpcaoVazia,
-  aoMudar,
-}: FiltroDeSelecaoProps) {
-  return (
-    <label className="block text-sm font-medium">
-      {rotulo}
-      <select
-        value={valor}
-        onChange={(evento) => aoMudar(evento.target.value)}
-        className={classeDoFiltro}
-      >
-        <option value="">{textoDaOpcaoVazia}</option>
-        {opcoes.map((opcao) => (
-          <option key={opcao.valor} value={opcao.valor}>
-            {opcao.rotulo}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-type FiltroDeIgrejaProps = {
-  valor: string;
-  aoMudar: (valor: string) => void;
-};
-
-// Só aparece para quem pode ver as igrejas: o useIgrejas fica neste filho para
-// a lista dos Líderes não pedir GET /api/igrejas (que daria 403).
-function FiltroDeIgreja({ valor, aoMudar }: FiltroDeIgrejaProps) {
-  const igrejas = useIgrejas();
-
-  const opcoes = igrejas.isSuccess
-    ? igrejas.data.map((igreja) => ({ valor: igreja.id, rotulo: igreja.nome }))
-    : [];
-
-  return (
-    <FiltroDeSelecao
-      rotulo="Igreja"
-      valor={valor}
-      opcoes={opcoes}
-      textoDaOpcaoVazia="Todas as igrejas"
-      aoMudar={aoMudar}
-    />
   );
 }
 

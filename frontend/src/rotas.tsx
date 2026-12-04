@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import { RotaComPermissao } from "./autenticacao/RotaComPermissao";
 import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
+import { Aniversariantes } from "./paginas/Aniversariantes";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
 import { EditarIgreja } from "./paginas/EditarIgreja";
 import { EditarMembro } from "./paginas/EditarMembro";
@@ -70,6 +71,10 @@ export const roteador = createBrowserRouter([
                 ],
               },
             ],
+          },
+          {
+            element: <RotaComPermissao permissao="Aniversariantes.Ver" />,
+            children: [{ path: "aniversariantes", Component: Aniversariantes }],
           },
           {
             element: <RotaComPermissao permissao="Registros.Gerenciar" />,

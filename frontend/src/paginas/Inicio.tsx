@@ -3,6 +3,7 @@ import { usePode } from "../autenticacao/permissoes";
 import type { Permissao } from "../autenticacao/permissoes";
 import { CampoDeBusca } from "../components/CampoDeBusca";
 import { CartaoDeModulo } from "../components/CartaoDeModulo";
+import { PainelDeAniversariantes } from "../components/PainelDeAniversariantes";
 
 type Modulo = {
   titulo: string;
@@ -25,6 +26,12 @@ const modulos: readonly Modulo[] = [
       "Cadastro, cargos, aniversariantes e o alcance por igreja e por grupo.",
     caminho: "/membros",
     permissao: "Membros.Ver",
+  },
+  {
+    titulo: "Aniversariantes",
+    descricao: "Quem faz aniversário em cada mês, dia a dia, com a idade.",
+    caminho: "/aniversariantes",
+    permissao: "Aniversariantes.Ver",
   },
   {
     titulo: "Registros",
@@ -82,6 +89,11 @@ export function Inicio() {
 
   return (
     <>
+      {pode("Aniversariantes.Ver") && (
+        <div className="mb-8">
+          <PainelDeAniversariantes />
+        </div>
+      )}
       <h2 className="text-lg font-semibold text-temple-azul">
         O que o sistema já faz
       </h2>

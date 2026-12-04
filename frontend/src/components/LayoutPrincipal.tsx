@@ -20,6 +20,11 @@ const itensDoMenu: readonly ItemDoMenu[] = [
   { caminho: "/igrejas", rotulo: "Igrejas", permissao: "Igrejas.Ver" },
   { caminho: "/membros", rotulo: "Membros", permissao: "Membros.Ver" },
   {
+    caminho: "/aniversariantes",
+    rotulo: "Aniversariantes",
+    permissao: "Aniversariantes.Ver",
+  },
+  {
     caminho: "/registros",
     rotulo: "Registros",
     permissao: "Registros.Gerenciar",

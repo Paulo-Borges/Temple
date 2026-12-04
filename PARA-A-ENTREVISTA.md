@@ -12,6 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1 |
 | — | [Git](#git) | — |
 
 ---
@@ -453,6 +454,51 @@
 
 **Uma URL antiga pede a página 9 de uma lista que agora tem 2. O que mostrar?**
 > Não "nenhum resultado", que seria mentira: a API devolve `itens: []` com `totalItens > 0`. A tela explica ("A página 9 não existe: a lista tem 2 páginas.") e oferece "Ir para a primeira página". É um estado a mais além dos quatro de sempre (carregando, erro, vazio, sucesso), e aparece toda vez que a paginação vive na URL.
+
+---
+
+## Módulo 8: Funcionalidades Finais
+
+### Aula 8.1: Painel de aniversariantes do mês
+
+**Duas telas mostram o mesmo dado (o painel do Início e a página). Como evitar duas requisições?**
+> Fazendo as duas pedirem **a mesma *query key***. O TanStack Query guarda o resultado pela chave: o painel busca, e a página, ao abrir, encontra o dado no cache (e, dentro do `staleTime`, nem busca de novo). O cuidado é montar a chave igual nos dois lugares: aqui o mês vai **sempre explícito**, mesmo que a API aceite a chamada sem ele, porque `{ mes: null }` e `{ mes: 12 }` seriam chaves diferentes para o mesmo dado.
+
+**Como garantir que uma lista se atualize quando outra tela altera os dados de que ela depende?**
+> Organizando as chaves em **hierarquia por assunto**. Os aniversariantes ficam em `["membros", "aniversariantes", filtros]`: como as mutações de membros já invalidam `["membros"]`, desativar alguém na ficha tira a pessoa dos aniversariantes, sem mexer em nenhuma mutação. Uma chave solta (`["aniversariantes"]`) obrigaria cada mutação a lembrar dela, ou deixaria o dado velho até o `staleTime` vencer.
+
+**Por que o mês do `Date` vai de 0 a 11, e como lidar com isso?**
+> É uma herança do `java.util.Date` dos anos 90. O `getMonth()` devolve 0 para janeiro, enquanto o dia (`getDate()`) começa em 1. A saída é converter **na borda**: o código do sistema trabalha com meses de 1 a 12, como a API e as pessoas, e só soma ou subtrai 1 ao falar com o `Date` (`getMonth() + 1` e `Date.UTC(ano, mes - 1, dia)`). Misturar as duas contagens no meio do código é a origem do erro de "um mês a mais".
+
+**O que acontece com `new Date(2026, 1, 29)`?**
+> Não dá erro: o `Date` **transborda** e devolve 1º de março, porque 2026 não tem 29 de fevereiro. O mesmo vale para dia 32, mês 13 ou hora 25. Para validar uma data montada a partir de números, confira se o mês (ou o dia) continua o mesmo depois de criar o `Date`. No painel, quem nasceu em 29/02 aparece como "29 de fevereiro", sem o dia da semana, em vez de virar 1º de março.
+
+**Por que usar `Intl.DateTimeFormat` em vez de uma lista de nomes de meses?**
+> Porque o navegador já conhece os nomes dos meses e dos dias da semana em cada idioma e a regra de cada lugar ("sábado, 5 de dezembro" em pt-BR, "Saturday, December 5" em en-US). Uma lista à mão vira uma fonte de erro (acento, ordem) e não muda de idioma. O formatador é criado uma vez, fora da função, porque montá-lo custa mais do que usá-lo.
+
+**Como agrupar uma lista por uma chave em JavaScript?**
+> Com um `Map`: percorre a lista uma vez e, para cada item, pega o grupo da chave (criando `[item]` se ainda não existe, ou fazendo `push` se já existe). O `Map` guarda a **ordem de inserção**, então, se a lista já vem ordenada, os grupos saem em ordem. O ES2024 trouxe `Map.groupBy(lista, (item) => item.dia)` e `Object.groupBy`, que fazem isso numa linha, mas exigem um ambiente recente (no projeto, o TypeScript compila para ES2023 e não conhece essas funções).
+
+**Para que serve o `useId`?**
+> Para gerar um id **único e estável** para atributos de acessibilidade (`aria-labelledby`, `aria-describedby`, `htmlFor`). Um id escrito à mão se repete se o componente aparecer duas vezes na página; um `Math.random()` muda a cada render e diverge entre o servidor e o navegador no SSR. O `useId` resolve os dois. Ele não serve para `key` de lista, que deve vir do próprio dado.
+
+**O que é uma região `aria-live` e quando usar?**
+> É um trecho que o leitor de tela **anuncia sozinho** quando o conteúdo muda, sem a pessoa precisar navegar até ele. Serve para mudanças causadas por uma ação em outro lugar: o mês novo depois de clicar na seta, "Salvando…", uma mensagem de sucesso. O `polite` espera o leitor terminar o que está falando; o `assertive` interrompe e fica para alertas urgentes. Uma mensagem de erro com `role="alert"` já é uma região *live* assertiva.
+
+**Maiúscula no começo de um texto: em JavaScript ou em CSS?**
+> Quando é só apresentação, em **CSS**: `::first-letter` com `text-transform: uppercase` (no Tailwind, `first-letter:uppercase`). O texto continua o mesmo para o leitor de tela, para a busca e para quem copia, e a regra fica na camada visual. Em JavaScript (`texto[0].toUpperCase() + texto.slice(1)`), você altera o dado e ainda precisa lidar com texto vazio e com letras que viram duas no maiúsculo.
+
+**Para que serve um `Record<UniaoDeLiterais, T>`?**
+> Para mapear **cada** valor de uma união para algo, com o compilador conferindo que nenhum ficou de fora. Com `type Momento = "passou" | "hoje" | "vem"`, um `Record<Momento, string>` com as classes de cada momento não compila se faltar um, nem se sobrar uma chave. Um quarto momento novo obriga a decidir a classe dele. É a mesma garantia dos rótulos dos enums (`Record<TipoCargo, string>`).
+
+**Duas funções de calendário, `mesSeguinte` e `mesAnterior`: ternário ou resto da divisão?**
+> As duas funcionam: `mes === 12 ? 1 : mes + 1`, ou `(mes % 12) + 1`. O resto da divisão é elegante, mas o anterior vira `((mes + 10) % 12) + 1`, que ninguém lê sem fazer conta. Em código de negócio, prefira a forma que se lê de primeira e deixe a conta para onde ela simplifica de verdade.
+
+**Duas cópias idênticas de um componente: quando extrair?**
+> Na hora, quando a cópia é **idêntica** e representa o mesmo conceito: o filtro de igreja da lista de Membros e o da página de aniversariantes são o mesmo componente, e duas cópias divergiriam com o tempo. A "regra de três" vale para código **parecido**, em que a abstração ainda não está clara. A extração é uma refatoração: o comportamento não muda, e o teste da tela antiga, rodado de novo, é o que confirma isso.
+
+**Um resumo no Início e a página completa: o que muda entre os dois?**
+> O resumo responde uma pergunta só ("quem faz aniversário agora?") e aponta para o resto: poucos itens (aqui até 5), o recorte mais útil (de hoje até o fim do mês), "e mais N" e o link "Ver todos". O vazio também muda: no painel é "Ninguém mais faz aniversário neste mês", porque pode haver quem já fez; na página é "Ninguém faz aniversário em …". Filtros, troca de mês e links para a ficha ficam na página.
 
 ---
 

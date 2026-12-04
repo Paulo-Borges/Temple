@@ -35,3 +35,56 @@ export function formatarData(data: DataIso): string {
 export function formatarDataEHora(dataEHora: DataHoraIso): string {
   return FORMATO_DE_DATA_E_HORA.format(new Date(dataEHora));
 }
+
+// Um dia do calendário em números, sem hora nem fuso.
+export type DiaDoCalendario = {
+  ano: number;
+  mes: number;
+  dia: number;
+};
+
+// Hoje no fuso do navegador. O mês do Date começa em 0; aqui, em 1, como no C#.
+export function hojeNoCalendario(): DiaDoCalendario {
+  const agora = new Date();
+
+  return {
+    ano: agora.getFullYear(),
+    mes: agora.getMonth() + 1,
+    dia: agora.getDate(),
+  };
+}
+
+const FORMATO_DO_MES = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  timeZone: "UTC",
+});
+
+const FORMATO_DO_DIA = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+// 12 → "dezembro"
+export function nomeDoMes(mes: number): string {
+  return FORMATO_DO_MES.format(Date.UTC(2000, mes - 1, 1));
+}
+
+// (2026, 12, 5) → "sábado, 5 de dezembro"
+export function nomeDoDia({ ano, mes, dia }: DiaDoCalendario): string {
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+
+  // O 29 de fevereiro não existe fora do ano bissexto: o Date pularia para 1º de
+  // março. Sem dia da semana, a data continua certa.
+  if (data.getUTCMonth() !== mes - 1) {
+    return `${dia} de ${nomeDoMes(mes)}`;
+  }
+
+  return FORMATO_DO_DIA.format(data);
+}
+
+// (5, 12) → "05/12"
+export function diaEMes(dia: number, mes: number): string {
+  return `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}`;
+}
