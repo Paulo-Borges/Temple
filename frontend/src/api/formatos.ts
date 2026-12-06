@@ -88,3 +88,39 @@ export function nomeDoDia({ ano, mes, dia }: DiaDoCalendario): string {
 export function diaEMes(dia: number, mes: number): string {
   return `${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}`;
 }
+
+// Dinheiro: o número só é formatado na hora de mostrar ("R$ 1.234,56").
+const FORMATO_DE_REAIS = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+export function formatarReais(valor: number): string {
+  return FORMATO_DE_REAIS.format(valor);
+}
+
+// "1.234,56", "1234,56", "150" ou "0,5": o ponto só como separador de milhar,
+// e a vírgula com no máximo 2 casas (a regra da API).
+const VALOR_EM_REAIS = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+
+// Até 12 dígitos inteiros (R$ 999 bilhões): acima disso, o number do
+// JavaScript já não guarda todos os centavos com exatidão.
+const LIMITE_DE_DIGITOS = /^\d{1,12}(\.\d{1,2})?$/;
+
+// O texto digitado vira number, ou null se não estiver no formato.
+export function lerReais(texto: string): number | null {
+  const limpo = texto.trim();
+
+  if (!VALOR_EM_REAIS.test(limpo)) {
+    return null;
+  }
+
+  // "1.234,56" → "1234.56": o formato que o Number entende.
+  const comPonto = limpo.replaceAll(".", "").replace(",", ".");
+
+  if (!LIMITE_DE_DIGITOS.test(comPonto)) {
+    return null;
+  }
+
+  return Number(comPonto);
+}

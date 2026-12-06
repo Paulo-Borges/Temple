@@ -4,6 +4,7 @@ import { RotaProtegida } from "./autenticacao/RotaProtegida";
 import { LayoutPrincipal } from "./components/LayoutPrincipal";
 import { Aniversariantes } from "./paginas/Aniversariantes";
 import { BatismoDoMembro } from "./paginas/BatismoDoMembro";
+import { DetalheDoLancamento } from "./paginas/DetalheDoLancamento";
 import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
 import { EditarApresentacao } from "./paginas/EditarApresentacao";
 import { EditarIgreja } from "./paginas/EditarIgreja";
@@ -17,6 +18,7 @@ import { NaoEncontrada } from "./paginas/NaoEncontrada";
 import { NovaApresentacao } from "./paginas/NovaApresentacao";
 import { NovaFilial } from "./paginas/NovaFilial";
 import { NovaMatriz } from "./paginas/NovaMatriz";
+import { NovoLancamento } from "./paginas/NovoLancamento";
 import { NovoMembro } from "./paginas/NovoMembro";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
 import { PromocaoDoMembro } from "./paginas/PromocaoDoMembro";
@@ -110,7 +112,11 @@ export const roteador = createBrowserRouter([
           },
           {
             element: <RotaComPermissao permissao="Financeiro.Lancar" />,
-            children: [{ path: "financeiro", Component: Financeiro }],
+            children: [
+              { path: "financeiro", Component: Financeiro },
+              { path: "financeiro/novo", Component: NovoLancamento },
+              { path: "financeiro/:id", Component: DetalheDoLancamento },
+            ],
           },
           { path: "*", Component: NaoEncontrada },
         ],

@@ -37,8 +37,11 @@ public sealed class LancamentoService(
 
         ResultadoPaginado<Lancamento> resultado = await lancamentoRepository.ListarAsync(filtro, escopo, cancellationToken);
 
+        // Os nomes dos membros da página, numa consulta só (sem o N+1).
+        IReadOnlyDictionary<Guid, string> nomes = await ObterNomesDosMembrosAsync(resultado.Itens, cancellationToken);
+
         List<LancamentoResponse> itens = resultado.Itens
-            .Select(lancamento => lancamento.ParaResponse())
+            .Select(lancamento => lancamento.ParaResponse(NomeDe(nomes, lancamento.MembroId)))
             .ToList();
 
         int totalPaginas = (resultado.TotalItens + filtro.TamanhoPagina - 1) / filtro.TamanhoPagina;
@@ -66,7 +69,7 @@ public sealed class LancamentoService(
             ultimoDiaFechado,
             timeProvider.GetLocalNow());
 
-        return await AdicionarAsync(lancamento, cancellationToken);
+                return await AdicionarAsync(lancamento, membro.Nome, cancellationToken);
     }
 
     public async Task<LancamentoResponse> RegistrarOfertaAsync(CriarOfertaRequest request, CancellationToken cancellationToken)
@@ -103,7 +106,10 @@ public sealed class LancamentoService(
             ultimoDiaFechado,
             timeProvider.GetLocalNow());
 
-        return await AdicionarAsync(lancamento, cancellationToken);
+                // A oferta anônima não tem membro, e o nome vai como null.
+        string? nomeDoMembro = membro is Membro identificado ? identificado.Nome : null;
+
+        return await AdicionarAsync(lancamento, nomeDoMembro, cancellationToken);
     }
 
     public async Task<LancamentoResponse> RegistrarOutraEntradaAsync(CriarOutraEntradaRequest request, CancellationToken cancellationToken)
@@ -126,7 +132,7 @@ public sealed class LancamentoService(
             ultimoDiaFechado,
             timeProvider.GetLocalNow());
 
-        return await AdicionarAsync(lancamento, cancellationToken);
+        return await AdicionarAsync(lancamento, nomeDoMembro: null, cancellationToken);
     }
 
     public async Task<LancamentoResponse> RegistrarDespesaAsync(CriarDespesaRequest request, CancellationToken cancellationToken)
@@ -150,14 +156,14 @@ public sealed class LancamentoService(
             ultimoDiaFechado,
             timeProvider.GetLocalNow());
 
-        return await AdicionarAsync(lancamento, cancellationToken);
+        return await AdicionarAsync(lancamento, nomeDoMembro: null, cancellationToken);
     }
 
     public async Task<LancamentoResponse> ObterPorIdAsync(Guid id, CancellationToken cancellationToken)
     {
         Lancamento lancamento = await ObterEntidadeAsync(id, cancellationToken);
 
-        return lancamento.ParaResponse();
+        return await ParaResponseAsync(lancamento, cancellationToken);
     }
 
     public async Task<LancamentoResponse> EstornarAsync(Guid id, EstornarLancamentoRequest request, CancellationToken cancellationToken)
@@ -173,15 +179,45 @@ public sealed class LancamentoService(
 
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
 
-        return lancamento.ParaResponse();
+        return await ParaResponseAsync(lancamento, cancellationToken);
     }
 
-    private async Task<LancamentoResponse> AdicionarAsync(Lancamento lancamento, CancellationToken cancellationToken)
+      // No cadastro, quem chama já carregou o membro e sabe o nome.
+    private async Task<LancamentoResponse> AdicionarAsync(Lancamento lancamento, string? nomeDoMembro, CancellationToken cancellationToken)
     {
         lancamentoRepository.Adicionar(lancamento);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
 
-        return lancamento.ParaResponse();
+        return lancamento.ParaResponse(nomeDoMembro);
+    }
+
+    private async Task<LancamentoResponse> ParaResponseAsync(Lancamento lancamento, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<Guid, string> nomes = await ObterNomesDosMembrosAsync([lancamento], cancellationToken);
+
+        return lancamento.ParaResponse(NomeDe(nomes, lancamento.MembroId));
+    }
+
+    // OfType<Guid>() deixa só os lançamentos com membro e já entrega Guid, e não Guid?.
+    private async Task<IReadOnlyDictionary<Guid, string>> ObterNomesDosMembrosAsync(IEnumerable<Lancamento> lancamentos, CancellationToken cancellationToken)
+    {
+        List<Guid> ids = lancamentos
+            .Select(lancamento => lancamento.MembroId)
+            .OfType<Guid>()
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await membroRepository.ObterNomesAsync(ids, cancellationToken);
+    }
+
+    private static string? NomeDe(IReadOnlyDictionary<Guid, string> nomes, Guid? membroId)
+    {
+        return membroId is Guid id && nomes.TryGetValue(id, out string? nome) ? nome : null;
     }
 
     private async Task<Lancamento> ObterEntidadeAsync(Guid id, CancellationToken cancellationToken)

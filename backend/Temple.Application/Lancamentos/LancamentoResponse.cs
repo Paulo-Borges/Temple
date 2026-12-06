@@ -8,6 +8,7 @@ public sealed record LancamentoResponse(
     TipoLancamento Tipo,
     NaturezaLancamento Natureza,
     Guid? MembroId,
+    string? NomeDoMembro,
     CategoriaDespesa? Categoria,
     DateOnly Data,
     decimal Valor,

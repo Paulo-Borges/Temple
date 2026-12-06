@@ -72,3 +72,65 @@ export const ROTULOS_DE_GRUPO: Record<GrupoMembro, string> = {
   Jovens: "Jovens",
   Criancas: "Crianças",
 };
+
+// Os enums do financeiro (Módulo 5B), na mesma ordem do C#.
+
+export const TIPOS_DE_LANCAMENTO = [
+  "Dizimo",
+  "Oferta",
+  "OutraEntrada",
+  "Despesa",
+] as const;
+
+export type TipoLancamento = (typeof TIPOS_DE_LANCAMENTO)[number];
+
+export const ROTULOS_DE_TIPO_DE_LANCAMENTO: Record<TipoLancamento, string> = {
+  Dizimo: "Dízimo",
+  Oferta: "Oferta",
+  OutraEntrada: "Outra entrada",
+  Despesa: "Despesa",
+};
+
+export const NATUREZAS_DE_LANCAMENTO = ["Entrada", "Saida"] as const;
+
+export type NaturezaLancamento = (typeof NATUREZAS_DE_LANCAMENTO)[number];
+
+export const FORMAS_DE_PAGAMENTO = [
+  "Dinheiro",
+  "Pix",
+  "Cartao",
+  "Transferencia",
+] as const;
+
+export type FormaPagamento = (typeof FORMAS_DE_PAGAMENTO)[number];
+
+export const ROTULOS_DE_FORMA_DE_PAGAMENTO: Record<FormaPagamento, string> = {
+  Dinheiro: "Dinheiro",
+  Pix: "Pix",
+  Cartao: "Cartão",
+  Transferencia: "Transferência",
+};
+
+export const CATEGORIAS_DE_DESPESA = [
+  "Agua",
+  "Energia",
+  "Aluguel",
+  "Manutencao",
+  "Salarios",
+  "Missoes",
+  "Material",
+  "Outras",
+] as const;
+
+export type CategoriaDespesa = (typeof CATEGORIAS_DE_DESPESA)[number];
+
+export const ROTULOS_DE_CATEGORIA: Record<CategoriaDespesa, string> = {
+  Agua: "Água",
+  Energia: "Energia",
+  Aluguel: "Aluguel",
+  Manutencao: "Manutenção",
+  Salarios: "Salários",
+  Missoes: "Missões",
+  Material: "Material",
+  Outras: "Outras",
+};

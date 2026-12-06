@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3 |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A |
 | — | [Git](#git) | — |
 
 ---
@@ -604,6 +604,47 @@
 
 **`<textarea>` reaproveitando o padrão do `<input>`: o que muda no tipo?**
 > O `ComponentProps<"textarea">` no lugar do `ComponentProps<"input">`, com o mesmo `Omit` das chaves que o componente controla. Um detalhe: o `maxLength` está entre as chaves do `UseFormRegisterReturn`, então o `Omit` o retira; o limite fica com o esquema do Zod, que avisa com uma mensagem, em vez do navegador, que só para de aceitar teclas.
+
+### Aula 8.4A: Lançamentos financeiros na tela
+
+**Como lidar com dinheiro no front-end sem erro de ponto flutuante?**
+> O `number` do JavaScript é um ponto flutuante de 64 bits: somar valores decimais gera resíduos (`0.1 + 0.2 = 0.30000000000000004`). A regra é não fazer contas de dinheiro no front: ele lê o valor digitado, envia (o JSON leva o texto exato, `1234.56`) e mostra o que a API devolve; as somas ficam no backend em `decimal`. Quando o front precisa calcular, usa centavos inteiros ou uma biblioteca decimal. E há um limite: acima de `Number.MAX_SAFE_INTEGER` (~9×10¹⁵), o `number` perde precisão, por isso o campo aceita até 12 dígitos inteiros.
+
+**Como aceitar o valor no formato brasileiro ("1.234,56")?**
+> Com um campo de texto (`inputMode="decimal"` abre o teclado com vírgula) e uma função que valida o formato e converte: uma regex aceita o ponto só como separador de milhar (grupos de 3) e a vírgula com até 2 casas, depois troca para `"1234.56"` e usa `Number`. No Zod, `z.string().min(1).transform(lerReais).pipe(z.number(msg).positive(msg))`: cada etapa tem a sua mensagem. Para mostrar, `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`.
+
+**O que é `z.discriminatedUnion` e quando usar?**
+> Uma união de esquemas de objeto com um campo literal em comum (o discriminante). O Zod olha esse campo primeiro e valida só o esquema correspondente, descartando os campos dos outros. Serve para formulários em que o tipo muda os campos (dízimo exige o membro; despesa, a categoria e a descrição). A saída é uma união discriminada do TypeScript, e um `switch` no discriminante estreita o tipo em cada `case`.
+
+**O que é a verificação de exaustividade num `switch`?**
+> É o compilador garantir que todos os casos de uma união foram tratados. Numa função que promete devolver um valor, um `switch` sobre o discriminante que cobre todos os membros dispensa o `default`; se um tipo novo entrar na união e não ganhar `case`, a função passa a poder terminar sem `return`, e o build falha. Outra forma é o `default` com `const impossivel: never = valor`, que não compila se sobrar algum caso.
+
+**Por que o `useForm` às vezes deduz o tipo errado a partir dos `defaultValues`?**
+> Porque o TypeScript estreita uma variável de tipo união no momento em que ela recebe um valor (*narrowing on assignment*): `const x: A | B = { tipo: "A", ... }` passa a ser vista como `A`. O `useForm` deduz o tipo dos campos pelos `defaultValues` e acha que o formulário é só daquele membro. A solução é informar os genéricos: `useForm<Campos, unknown, Saida>(...)`. Não é um *cast*: o TypeScript confere que os `defaultValues` cabem no tipo informado.
+
+**Quando usar `register` e quando usar `Controller` no React Hook Form?**
+> O `register` liga um `<input>`, `<select>` ou `<textarea>` de verdade (não controlados, pelo `ref`). O `Controller` liga um componente que não é um elemento nativo, como uma busca com estado próprio, um *date picker* ou um *select* de biblioteca: ele entrega `field.value`, `field.onChange`, `field.name` e o `fieldState.error`, e o componente se comporta como controlado dentro de um formulário não controlado. A validação do Zod e o erro no lugar certo continuam funcionando.
+
+**Como fazer um campo de busca de registros (o "autocomplete") sem sobrecarregar a API?**
+> Com *debounce* (a busca sai só depois de a digitação parar), um mínimo de letras (sem ele, a busca vazia traria tudo), um limite de resultados e o cache da consulta (buscar o mesmo termo de novo não chama a API). Os filtros do domínio vão para o servidor (só ativos, só da igreja). Os resultados são botões `type="button"` (dentro de um `<form>`, o padrão é `submit`), acessíveis pelo teclado. O formulário guarda só o id; o nome fica no estado da busca para mostrar a escolha.
+
+**Por que os botões dentro de um formulário precisam de `type="button"`?**
+> Porque o `type` padrão de um `<button>` dentro de um `<form>` é `submit`: qualquer botão auxiliar (escolher um resultado, "Trocar", abrir um painel) enviaria o formulário. Só o botão de envio deve ser `submit`; os outros, `type="button"`.
+
+**Como estilizar o elemento pai conforme o estado de um filho, sem JavaScript?**
+> Com o seletor `:has()` do CSS (no Tailwind, `has-checked:`): o `<label>` de um rádio fica com a borda azul quando o rádio de dentro está marcado. Antes do `:has()`, isso exigia estado no React ou truques com seletores irmãos.
+
+**Por que não transmitir uma informação só pela cor?**
+> Porque cerca de 8% dos homens têm algum tipo de daltonismo, e leitores de tela não leem cores. O valor de uma entrada vem em verde com "+", e o de uma saída em vermelho com "−": o sinal diz o mesmo que a cor. O estornado, além de cinza, vem riscado e com o selo "Estornado". É um critério das WCAG (1.4.1, uso da cor).
+
+**Estornar ou excluir um lançamento financeiro?**
+> Estornar: o lançamento continua registrado, marcado como estornado, com quem, quando e por quê, e deixa de contar no saldo. Excluir apagaria a trilha de auditoria, e o histórico de um caixa precisa explicar cada mudança. A tela mostra isso (o valor riscado, o quadro do estorno) e só oferece o estorno a quem tem a permissão (o Pastor); a API confere de novo.
+
+**Quando extrair um componente compartilhado, e como manter a interface de quem já o usava?**
+> Quando o mesmo comportamento aparece de novo (os botões Baixar/Imprimir do certificado e do recibo; a paginação de membros e de lançamentos). O componente genérico recebe o que muda (a função que busca o PDF, o nome do que é contado), e o antigo vira um invólucro fino com a mesma assinatura (`SegundaViaDoCertificado({ numero })` passa a renderizar o `AcoesDoPdf`): quem o usava não muda nada. Depois, roda-se de novo o teste das telas antigas.
+
+**O que fazer com um componente que ninguém mais usa?**
+> Apagar. Código morto confunde quem lê, aparece em buscas e precisa ser mantido sem servir para nada; o histórico do Git guarda a versão antiga, se um dia for preciso. O build confirma a remoção: se alguém ainda o importasse, falharia.
 
 ---
 

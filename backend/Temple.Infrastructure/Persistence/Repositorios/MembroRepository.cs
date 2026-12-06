@@ -17,6 +17,15 @@ internal sealed class MembroRepository(TempleDbContext context) : IMembroReposit
             .FirstOrDefaultAsync(membro => membro.Id == id, cancellationToken);
     }
 
+    
+    public async Task<IReadOnlyDictionary<Guid, string>> ObterNomesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        return await context.Membros
+            .AsNoTracking()
+            .Where(membro => ids.Contains(membro.Id))
+            .ToDictionaryAsync(membro => membro.Id, membro => membro.Nome, cancellationToken);
+    }
+
        public async Task<ResultadoPaginado<Membro>> ListarAsync(ListarMembrosRequest filtro, EscopoDeAcesso escopo, CancellationToken cancellationToken)
     {
         IQueryable<Membro> consulta = AplicarEscopo(context.Membros.AsNoTracking(), escopo);

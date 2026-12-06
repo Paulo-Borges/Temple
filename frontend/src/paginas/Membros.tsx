@@ -16,6 +16,7 @@ import {
   FiltroDeIgreja,
   FiltroDeSelecao,
 } from "../components/Filtros";
+import { Paginacao } from "../components/Paginacao";
 import { useValorAtrasado } from "../hooks/useValorAtrasado";
 
 const ATRASO_DA_BUSCA_EM_MS = 400;
@@ -255,6 +256,8 @@ function ConteudoDosMembros({
         pagina={pagina}
         totalPaginas={totalPaginas}
         totalItens={totalItens}
+        nomeNoSingular="membro"
+        nomeNoPlural="membros"
         // Sem isso, dois cliques rápidos em "Próxima" pulariam uma página ainda não vista.
         bloqueada={consulta.isPlaceholderData}
         irParaPagina={irParaPagina}
@@ -291,55 +294,5 @@ function LinhaDoMembro({ membro }: { membro: MembroResponse }) {
         )}
       </td>
     </tr>
-  );
-}
-
-type PaginacaoProps = {
-  pagina: number;
-  totalPaginas: number;
-  totalItens: number;
-  bloqueada: boolean;
-  irParaPagina: (pagina: number) => void;
-};
-
-const classeDoBotaoDePagina =
-  "rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50";
-
-function Paginacao({
-  pagina,
-  totalPaginas,
-  totalItens,
-  bloqueada,
-  irParaPagina,
-}: PaginacaoProps) {
-  return (
-    // nav + aria-label: o leitor de tela lista esta região como "Paginação".
-    <nav
-      aria-label="Paginação"
-      className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"
-    >
-      <p className="text-slate-600">
-        {totalItens} {totalItens === 1 ? "membro" : "membros"} · Página {pagina}{" "}
-        de {totalPaginas}
-      </p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={bloqueada || pagina <= 1}
-          onClick={() => irParaPagina(pagina - 1)}
-          className={classeDoBotaoDePagina}
-        >
-          Anterior
-        </button>
-        <button
-          type="button"
-          disabled={bloqueada || pagina >= totalPaginas}
-          onClick={() => irParaPagina(pagina + 1)}
-          className={classeDoBotaoDePagina}
-        >
-          Próxima
-        </button>
-      </div>
-    </nav>
   );
 }

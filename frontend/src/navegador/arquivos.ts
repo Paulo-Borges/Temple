@@ -1,4 +1,4 @@
-import type { ArquivoPdf } from "../api/certificados";
+import type { ArquivoPdf } from "../api/pdf";
 
 // O endereço temporário (blob:) ocupa memória até ser liberado. Um minuto basta
 // para o download começar ou para a aba nova carregar o PDF.
