@@ -46,6 +46,39 @@ export function CampoDeTexto({
   );
 }
 
+// O mesmo campo, para textos longos: <textarea> no lugar do <input>.
+type CampoDeAreaDeTextoProps = BaseDoCampo &
+  Omit<
+    ComponentProps<"textarea">,
+    "id" | "className" | keyof UseFormRegisterReturn
+  >;
+
+export function CampoDeAreaDeTexto({
+  rotulo,
+  registro,
+  erro,
+  ...propsDaArea
+}: CampoDeAreaDeTextoProps) {
+  const id = registro.name;
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium">
+        {rotulo}
+      </label>
+      <textarea
+        id={id}
+        aria-invalid={erro !== undefined}
+        aria-describedby={erro === undefined ? undefined : `${id}-erro`}
+        className={classeDoCampo}
+        {...propsDaArea}
+        {...registro}
+      />
+      <MensagemDoErro id={`${id}-erro`} erro={erro} />
+    </div>
+  );
+}
+
 // O valor que vai para o formulário e o texto que a pessoa vê.
 export type OpcaoDeSelecao = {
   valor: string;

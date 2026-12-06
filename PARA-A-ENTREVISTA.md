@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3 |
 | — | [Git](#git) | — |
 
 ---
@@ -569,6 +569,41 @@
 
 **Uma mutação com `onSuccess` no `useMutation` ou no `mutate`?**
 > No `useMutation` vai o que acontece sempre (invalidar a consulta). No `mutate(variaveis, { onSuccess })` vai o que depende de quem chamou: a mesma mutação da 2ª via salva o arquivo no "Baixar" e mostra numa aba no "Imprimir". Os *callbacks* do `mutate` só rodam se o componente ainda estiver na tela.
+
+### Aula 8.3: Histórico de promoções (promover e rebaixar o cargo)
+
+**Como reagir a um campo enquanto a pessoa preenche, no React Hook Form?**
+> Com o `useWatch({ control, name: "campo" })`: o componente passa a desenhar de novo só quando aquele campo muda, e o valor vem tipado pelo nome. O React Hook Form deixa os campos não controlados (o valor mora no `<input>`), e isso o deixa rápido; o `useWatch` abre uma assinatura pontual. O `watch()` do `useForm` também funciona, mas assina o formulário inteiro, e o `useWatch` é a forma isolada recomendada (e a que combina com o React Compiler).
+
+**`watch` × `useWatch` × `getValues`?**
+> O `getValues` lê o valor na hora, sem assinar nada: serve dentro de um evento (no clique, no envio). O `watch` lê e faz o formulário inteiro redesenhar a cada mudança de qualquer campo assistido. O `useWatch` assina um campo específico e redesenha só o componente onde foi chamado: é o certo para mostrar um aviso, um total ou um campo condicional.
+
+**Uma regra que depende da ordem de um enum: como espelhar no front?**
+> Mantendo a lista do front na mesma ordem do enum do back e comparando as posições. No C#, o rebaixamento é `novoCargo < CargoAtual`, porque o enum vai do menor para o maior cargo; no TypeScript, `indexOf(novo) < indexOf(atual)` na lista `TIPOS_DE_CARGO`. O comentário da lista avisa que a ordem é regra de negócio: reordenar para "ficar bonito" quebraria o rebaixamento.
+
+**Um *type guard* pode responder mais de uma pergunta?**
+> Pode, desde que a afirmação do tipo seja verdadeira sempre que ele responder `true`. O `ehRebaixamento(atual, novo): novo is TipoCargo` só devolve `true` para um cargo válido abaixo do atual, então, dentro do `if`, o texto escolhido já é um `TipoCargo`, e `ROTULOS_DE_CARGO[novo]` compila sem *cast*. Um guard que responde `true` para um valor que não é do tipo seria uma mentira para o compilador.
+
+**Uma condição guardada numa constante continua estreitando o tipo?**
+> Sim, desde o TypeScript 4.4 (*control flow analysis of aliased conditions*): `const rebaixamento = ehRebaixamento(atual, novo); if (rebaixamento) { ... }` estreita o `novo` dentro do `if`, desde que a constante e a variável não sejam reatribuídas. Isso permite dar um nome à condição sem perder o estreitamento.
+
+**Como compor um esquema do Zod que muda conforme os dados?**
+> Montando em etapas: os esquemas são imutáveis, e cada `.refine` devolve um esquema novo. Guarda-se a base numa constante e, só quando a regra existe, acrescenta-se o `.refine` por cima (`ultimaMudanca === null ? base : base.refine(...)`). Assim, uma regra que não se aplica nem entra no esquema, em vez de existir com uma condição que sempre passa.
+
+**Para que serve o `state` da navegação do React Router, e por que validá-lo?**
+> Para levar dados de uma página para a outra sem pô-los na URL: o formulário navega com `{ state: { cargoAlteradoPara } }`, e a ficha lê com `useLocation().state`, que é `unknown`. O estado mora no histórico do navegador, sobrevive ao F5 e pode ter qualquer formato, então a ficha confere com `safeParse` do Zod e, se não bater, segue sem o aviso. Um `satisfies z.ZodType<Tipo>` no esquema garante que ele acompanhe o tipo que o outro lado monta.
+
+**`navigate(url)` ou `navigate(url, { replace: true })` depois de salvar um formulário?**
+> Com `replace`: a página nova substitui a do formulário no histórico, e o "voltar" do navegador não reabre um formulário já enviado (com o risco de a pessoa reenviar). É o padrão *Post/Redirect/Get* das aplicações tradicionais, no navegador: depois de gravar, troca-se a entrada do histórico por uma página de leitura.
+
+**Como destacar o item que acabou de ser criado, se a API não devolve o id dele?**
+> Usando uma garantia do domínio: a data nova nunca é anterior à última, e a lista vem em ordem de data, então o item novo é o último. O `map` recebe a posição como segundo argumento, e `posicao === lista.length - 1` marca o destaque. Quando não há garantia assim, o melhor é a API devolver o recurso criado (com o id) ou o `Location` do 201.
+
+**`reduce` com valor inicial `null`: por que anotar o tipo do acumulador?**
+> Porque o TypeScript deduz o tipo do acumulador pelo valor inicial: com `null`, ele vira `null`, e guardar uma data depois não compila. O `reduce<DataIso | null>(..., null)` diz que o acumulador pode ser as duas coisas. Para "o maior valor", o `reduce` não depende da ordem da lista, ao contrário de pegar o último item.
+
+**`<textarea>` reaproveitando o padrão do `<input>`: o que muda no tipo?**
+> O `ComponentProps<"textarea">` no lugar do `ComponentProps<"input">`, com o mesmo `Omit` das chaves que o componente controla. Um detalhe: o `maxLength` está entre as chaves do `UseFormRegisterReturn`, então o `Omit` o retira; o limite fica com o esquema do Zod, que avisa com uma mensagem, em vez do navegador, que só para de aceitar teclas.
 
 ---
 

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
+import { z } from "zod";
 import { chaveDoBatismo, useBatismo } from "../api/batismos";
 import {
   emitirCertificadoDeBatismo,
@@ -22,12 +23,20 @@ import { ROTULOS_DE_CARGO, ROTULOS_DE_GRUPO } from "../api/tipos/enums";
 import type { MembroResponse } from "../api/tipos/membros";
 import { usePode } from "../autenticacao/permissoes";
 import { Certificado } from "../components/Certificado";
+import type { EstadoDaFichaDepoisDaPromocao } from "../components/FormularioDaPromocao";
 
 const classeDoLink =
   "text-sm font-medium text-temple-azul underline hover:no-underline";
 
 const classeDaAcao =
   "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60";
+
+// O estado da navegação vem de fora do código (o histórico do navegador guarda
+// qualquer coisa): o Zod confere, e o satisfies garante que o esquema bate com o
+// tipo que o formulário da promoção monta.
+const esquemaDoEstado = z.object({
+  cargoAlteradoPara: z.string(),
+}) satisfies z.ZodType<EstadoDaFichaDepoisDaPromocao>;
 
 // /membros/:id
 export function DetalheDoMembro() {
@@ -58,6 +67,12 @@ function FichaDoMembro({ id }: { id: Guid }) {
   const membro = useMembro(id);
   const pode = usePode();
 
+  const estado = esquemaDoEstado.safeParse(useLocation().state);
+  // Com o estado, a ficha acabou de voltar do formulário da promoção.
+  const cargoAlteradoPara = estado.success
+    ? estado.data.cargoAlteradoPara
+    : null;
+
   if (membro.isPending) {
     return <p className="text-sm text-slate-500">Carregando o membro…</p>;
   }
@@ -78,6 +93,14 @@ function FichaDoMembro({ id }: { id: Guid }) {
 
   return (
     <section className="space-y-6">
+      {cargoAlteradoPara !== null && (
+        <p
+          role="status"
+          className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
+        >
+          Cargo alterado para {cargoAlteradoPara}.
+        </p>
+      )}
       <div>
         <Link to="/membros" className={classeDoLink}>
           ← Membros
@@ -124,7 +147,11 @@ function FichaDoMembro({ id }: { id: Guid }) {
         <BatismoNaFicha membroId={id} membroAtivo={dados.ativo} />
       )}
 
-      <HistoricoDeCargos membroId={id} membroAtivo={dados.ativo} />
+      <HistoricoDeCargos
+        membroId={id}
+        membroAtivo={dados.ativo}
+        destacarAUltima={cargoAlteradoPara !== null}
+      />
     </section>
   );
 }
@@ -273,18 +300,37 @@ function ConteudoDoBatismo({ membroId, membroAtivo }: BatismoNaFichaProps) {
   );
 }
 
-// Só leitura: a promoção (o botão que grava no histórico) chega na aula 8.3.
 type HistoricoDeCargosProps = {
   membroId: Guid;
   membroAtivo: boolean;
+  // Logo depois de uma promoção, a última mudança (a nova) aparece em destaque.
+  destacarAUltima: boolean;
 };
 
-function HistoricoDeCargos({ membroId, membroAtivo }: HistoricoDeCargosProps) {
+function HistoricoDeCargos({
+  membroId,
+  membroAtivo,
+  destacarAUltima,
+}: HistoricoDeCargosProps) {
+  const pode = usePode();
+
   return (
     <section>
-      <h3 className="font-semibold text-temple-azul">Histórico de cargos</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold text-temple-azul">Histórico de cargos</h3>
+        {/* Só o Pastor promove, e um membro desativado não muda de cargo (422). */}
+        {pode("Membros.Promover") && membroAtivo && (
+          <Link to={`/membros/${membroId}/promocao`} className={classeDaAcao}>
+            Mudar cargo
+          </Link>
+        )}
+      </div>
       <div className="mt-3">
-        <ConteudoDoHistorico membroId={membroId} membroAtivo={membroAtivo} />
+        <ConteudoDoHistorico
+          membroId={membroId}
+          membroAtivo={membroAtivo}
+          destacarAUltima={destacarAUltima}
+        />
       </div>
     </section>
   );
@@ -293,6 +339,7 @@ function HistoricoDeCargos({ membroId, membroAtivo }: HistoricoDeCargosProps) {
 function ConteudoDoHistorico({
   membroId,
   membroAtivo,
+  destacarAUltima,
 }: HistoricoDeCargosProps) {
   const historico = useHistoricoDeCargos(membroId);
   const pode = usePode();
@@ -318,52 +365,63 @@ function ConteudoDoHistorico({
   return (
     // Uma <ol>: a ordem (da mais antiga para a mais nova) faz parte do dado.
     <ol className="space-y-3">
-      {historico.data.map((mudanca) => (
-        <li
-          key={mudanca.id}
-          className="rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">
-              {formatarData(mudanca.dataPromocao)}
-            </span>
-            <span>
-              {ROTULOS_DE_CARGO[mudanca.cargoAnterior]} →{" "}
-              {ROTULOS_DE_CARGO[mudanca.cargoNovo]}
-            </span>
-            {mudanca.rebaixamento && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                Rebaixamento
+      {historico.data.map((mudanca, posicao) => {
+        // A API devolve em ordem de data: a mudança que acabou de entrar é a última.
+        const emDestaque =
+          destacarAUltima && posicao === historico.data.length - 1;
+
+        return (
+          <li
+            key={mudanca.id}
+            className={`rounded-lg border bg-white p-4 text-sm shadow-sm ${emDestaque ? "border-emerald-300 ring-2 ring-emerald-200" : "border-slate-200"}`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {emDestaque && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                  Nova
+                </span>
+              )}
+              <span className="font-medium">
+                {formatarData(mudanca.dataPromocao)}
               </span>
+              <span>
+                {ROTULOS_DE_CARGO[mudanca.cargoAnterior]} →{" "}
+                {ROTULOS_DE_CARGO[mudanca.cargoNovo]}
+              </span>
+              {mudanca.rebaixamento && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  Rebaixamento
+                </span>
+              )}
+            </div>
+            {mudanca.observacao !== null && (
+              <p className="mt-1 text-slate-600">{mudanca.observacao}</p>
             )}
-          </div>
-          {mudanca.observacao !== null && (
-            <p className="mt-1 text-slate-600">{mudanca.observacao}</p>
-          )}
-          {/* Os registros antigos não têm autor nem hora: os campos vêm null. */}
-          {mudanca.promovidoPorNome !== null &&
-            mudanca.registradoEm !== null && (
-              <p className="mt-1 text-xs text-slate-500">
-                Registrado por {mudanca.promovidoPorNome} em{" "}
-                {formatarDataEHora(mudanca.registradoEm)}
-              </p>
-            )}
-          {/* Rebaixamento não tem certificado, e membro desativado não recebe um novo (422). */}
-          {pode("Certificados.Emitir") &&
-            !mudanca.rebaixamento &&
-            (membroAtivo || mudanca.numeroDoCertificado !== null) && (
-              <div className="mt-3">
-                <Certificado
-                  numero={mudanca.numeroDoCertificado}
-                  emitir={() =>
-                    emitirCertificadoDePromocao(membroId, mudanca.id)
-                  }
-                  chaveDoRegistro={chaveDoHistoricoDeCargos(membroId)}
-                />
-              </div>
-            )}
-        </li>
-      ))}
+            {/* Os registros antigos não têm autor nem hora: os campos vêm null. */}
+            {mudanca.promovidoPorNome !== null &&
+              mudanca.registradoEm !== null && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Registrado por {mudanca.promovidoPorNome} em{" "}
+                  {formatarDataEHora(mudanca.registradoEm)}
+                </p>
+              )}
+            {/* Rebaixamento não tem certificado, e membro desativado não recebe um novo (422). */}
+            {pode("Certificados.Emitir") &&
+              !mudanca.rebaixamento &&
+              (membroAtivo || mudanca.numeroDoCertificado !== null) && (
+                <div className="mt-3">
+                  <Certificado
+                    numero={mudanca.numeroDoCertificado}
+                    emitir={() =>
+                      emitirCertificadoDePromocao(membroId, mudanca.id)
+                    }
+                    chaveDoRegistro={chaveDoHistoricoDeCargos(membroId)}
+                  />
+                </div>
+              )}
+          </li>
+        );
+      })}
     </ol>
   );
 }

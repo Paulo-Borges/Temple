@@ -14,6 +14,13 @@ export type MembroResponse = {
   ativo: boolean;
 };
 
+// POST /api/membros/{id}/promocoes: promove ou rebaixa (o rebaixamento exige a observação).
+export type PromoverCargoRequest = {
+  novoCargo: TipoCargo;
+  dataPromocao: DataIso;
+  observacao: string | null;
+};
+
 // GET /api/membros/{id}/historico-cargos
 export type HistoricoCargoResponse = {
   id: Guid;

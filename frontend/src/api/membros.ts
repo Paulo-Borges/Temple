@@ -2,8 +2,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "./cliente";
 import { esquemaDoEndereco } from "./endereco";
-import { hojeIso } from "./formatos";
-import type { Guid, PaginaResponse } from "./tipos/comum";
+import { dataAteHoje, textoOpcional } from "./esquemasComuns";
+import { formatarData, hojeIso } from "./formatos";
+import type { DataIso, Guid, PaginaResponse } from "./tipos/comum";
 import { GRUPOS_DE_MEMBRO, TIPOS_DE_CARGO } from "./tipos/enums";
 import type { TipoCargo } from "./tipos/enums";
 import type {
@@ -11,6 +12,7 @@ import type {
   CriarMembroRequest,
   HistoricoCargoResponse,
   MembroResponse,
+  PromoverCargoRequest,
 } from "./tipos/membros";
 
 export const TAMANHO_DA_PAGINA = 20;
@@ -132,6 +134,33 @@ export async function desativarMembro(id: Guid): Promise<void> {
   await api.post(`/api/membros/${id}/desativar`);
 }
 
+// POST /api/membros/{id}/promocoes: devolve o membro com o cargo novo.
+export async function promoverCargo(
+  id: Guid,
+  dados: PromoverCargoRequest,
+): Promise<MembroResponse> {
+  const resposta = await api.post<MembroResponse>(
+    `/api/membros/${id}/promocoes`,
+    dados,
+  );
+
+  return resposta.data;
+}
+
+// A lista TIPOS_DE_CARGO segue a ordem do enum do C#, do menor para o maior cargo.
+// Como no Membro.cs (novoCargo < CargoAtual), descer na lista é rebaixamento.
+// Type guard: se é rebaixamento, o texto escolhido é um dos cargos.
+export function ehRebaixamento(
+  cargoAtual: TipoCargo,
+  novoCargo: string,
+): novoCargo is TipoCargo {
+  const cargos: readonly string[] = TIPOS_DE_CARGO;
+  const posicaoDoNovo = cargos.indexOf(novoCargo);
+
+  // -1: ainda não escolheu (o "" do "Selecione").
+  return posicaoDoNovo !== -1 && posicaoDoNovo < cargos.indexOf(cargoAtual);
+}
+
 // Espelho do CriarMembroRequestValidator.cs (e do Membro.TamanhoMaximoNome).
 export const esquemaDoMembro = z.object({
   nome: z
@@ -192,3 +221,58 @@ export function camposDoMembro(membro: MembroResponse): CamposDoMembro {
     },
   };
 }
+
+// Espelho do PromoverCargoRequestValidator.cs e das regras do Membro.PromoverCargo.
+// As regras dependem do membro (o cargo atual e o nascimento) e da data da última
+// mudança de cargo, por isso o esquema sai de uma fábrica, como o do batismo.
+export function criarEsquemaDaPromocao(
+  membro: MembroResponse,
+  ultimaMudanca: DataIso | null,
+) {
+  const naoAntesDoNascimento = dataAteHoje("Informe a data.").refine(
+    (data) => data >= membro.dataNascimento,
+    `A data não pode ser anterior ao nascimento (${formatarData(membro.dataNascimento)}).`,
+  );
+
+  // Sem mudança anterior, a regra da última mudança nem entra no esquema.
+  const dataPromocao =
+    ultimaMudanca === null
+      ? naoAntesDoNascimento
+      : naoAntesDoNascimento.refine(
+          (data) => data >= ultimaMudanca,
+          `A data não pode ser anterior à última mudança de cargo (${formatarData(ultimaMudanca)}).`,
+        );
+
+  return z
+    .object({
+      // O <select> já não oferece o cargo atual; a regra fica aqui como na API.
+      novoCargo: z
+        .string()
+        .pipe(z.enum(TIPOS_DE_CARGO, "Escolha o novo cargo."))
+        .refine(
+          (cargo) => cargo !== membro.cargoAtual,
+          "Escolha um cargo diferente do atual.",
+        ),
+      dataPromocao,
+      observacao: textoOpcional(500),
+    })
+    .refine(
+      (dados) =>
+        !ehRebaixamento(membro.cargoAtual, dados.novoCargo) ||
+        dados.observacao !== null,
+      {
+        message: "Para rebaixar o cargo, informe o motivo.",
+        path: ["observacao"],
+      },
+    );
+}
+
+type EsquemaDaPromocao = ReturnType<typeof criarEsquemaDaPromocao>;
+export type CamposDaPromocao = z.input<EsquemaDaPromocao>;
+export type PromocaoValidada = z.output<EsquemaDaPromocao>;
+
+export const PROMOCAO_EM_BRANCO: CamposDaPromocao = {
+  novoCargo: "",
+  dataPromocao: "",
+  observacao: "",
+};

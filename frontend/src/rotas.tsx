@@ -19,6 +19,7 @@ import { NovaFilial } from "./paginas/NovaFilial";
 import { NovaMatriz } from "./paginas/NovaMatriz";
 import { NovoMembro } from "./paginas/NovoMembro";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
+import { PromocaoDoMembro } from "./paginas/PromocaoDoMembro";
 import { Registros } from "./paginas/Registros";
 
 // O mapa do site. Criado uma vez só, fora dos componentes, e entregue ao <RouterProvider>.
@@ -71,6 +72,13 @@ export const roteador = createBrowserRouter([
                   // O trecho fixo "novo" ganha do dinâmico ":id" na mesma posição.
                   { path: "membros/novo", Component: NovoMembro },
                   { path: "membros/:id/editar", Component: EditarMembro },
+                ],
+              },
+              // Mudar o cargo: só quem promove (o Pastor).
+              {
+                element: <RotaComPermissao permissao="Membros.Promover" />,
+                children: [
+                  { path: "membros/:id/promocao", Component: PromocaoDoMembro },
                 ],
               },
               // O batismo é um registro: para ver a ficha e cuidar dos registros.
