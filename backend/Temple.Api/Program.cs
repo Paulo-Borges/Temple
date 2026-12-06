@@ -61,7 +61,10 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddCors(options => options.AddPolicy(PoliticaDeCorsDoFrontend, politica => politica
     .WithOrigins(origensDoFrontend)
     .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put)
-    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)));
+    .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
+    // O nome do arquivo do PDF vem no Content-Disposition. Sem isto, o navegador
+    // esconde esse cabeçalho do JavaScript de outra origem.
+    .WithExposedHeaders(HeaderNames.ContentDisposition)));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<TratadorGlobalDeExcecoes>();

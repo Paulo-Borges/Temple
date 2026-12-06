@@ -11,4 +11,5 @@ public sealed record HistoricoCargoResponse(
     string? Observacao,
     Guid? PromovidoPorId,
     string? PromovidoPorNome,
-    DateTimeOffset? RegistradoEm);
+    DateTimeOffset? RegistradoEm,
+    int? NumeroDoCertificado);

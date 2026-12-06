@@ -5,4 +5,5 @@ public sealed record BatismoResponse(
     Guid MembroId,
     DateOnly DataBatismo,
     string Oficiante,
-    string? Local);
+    string? Local,
+    int? NumeroDoCertificado);

@@ -1,10 +1,19 @@
+import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useApresentacoes } from "../api/apresentacoes";
+import {
+  CHAVE_DAS_APRESENTACOES,
+  useApresentacoes,
+} from "../api/apresentacoes";
+import { emitirCertificadoDeApresentacao } from "../api/certificados";
 import { mensagemDoErro } from "../api/erros";
 import { ehGuid, formatarData } from "../api/formatos";
 import type { ApresentacaoResponse } from "../api/tipos/registros";
 import { usePode } from "../autenticacao/permissoes";
-import { FiltroDeIgreja } from "../components/Filtros";
+import {
+  Certificado,
+  SegundaViaDoCertificado,
+} from "../components/Certificado";
+import { classeDoFiltro, FiltroDeIgreja } from "../components/Filtros";
 
 export function Registros() {
   const [parametros, setParametros] = useSearchParams();
@@ -48,6 +57,8 @@ export function Registros() {
         </p>
       </div>
 
+      {pode("Certificados.Emitir") && <BuscaDaSegundaVia />}
+
       <section>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-semibold text-temple-azul">
@@ -74,18 +85,71 @@ export function Registros() {
           </div>
         )}
         <div className="mt-4">
-          <ConteudoDasApresentacoes consulta={consulta} />
+          <ConteudoDasApresentacoes
+            consulta={consulta}
+            podeEmitir={pode("Certificados.Emitir")}
+          />
         </div>
       </section>
     </section>
   );
 }
 
+// "12" → 12. Vazio, "abc", "0" ou "1,5" → null: não é um número de certificado.
+function numeroDoCertificado(texto: string): number | null {
+  const limpo = texto.trim();
+
+  if (!/^\d{1,9}$/.test(limpo)) {
+    return null;
+  }
+
+  const numero = Number(limpo);
+
+  return numero >= 1 ? numero : null;
+}
+
+// Para quem só tem o número impresso: um certificado antigo, um pedido por telefone.
+function BuscaDaSegundaVia() {
+  const idDoCampo = useId();
+  const [texto, setTexto] = useState("");
+  const numero = numeroDoCertificado(texto);
+
+  return (
+    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 className="font-semibold text-temple-azul">2ª via de certificado</h3>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <div className="w-40">
+          <label htmlFor={idDoCampo} className="block text-sm font-medium">
+            Número do certificado
+          </label>
+          <input
+            id={idDoCampo}
+            type="text"
+            inputMode="numeric"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            placeholder="Ex.: 12"
+            className={classeDoFiltro}
+          />
+        </div>
+        {/* key: outro número é outro componente, sem o erro do número anterior. */}
+        {numero !== null && (
+          <SegundaViaDoCertificado key={numero} numero={numero} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+type ConteudoDasApresentacoesProps = {
+  consulta: ReturnType<typeof useApresentacoes>;
+  podeEmitir: boolean;
+};
+
 function ConteudoDasApresentacoes({
   consulta,
-}: {
-  consulta: ReturnType<typeof useApresentacoes>;
-}) {
+  podeEmitir,
+}: ConteudoDasApresentacoesProps) {
   if (consulta.isPending) {
     return <p className="text-sm text-slate-500">Carregando apresentações…</p>;
   }
@@ -130,6 +194,11 @@ function ConteudoDasApresentacoes({
             <th scope="col" className="px-4 py-2">
               Oficiante
             </th>
+            {podeEmitir && (
+              <th scope="col" className="px-4 py-2">
+                Certificado
+              </th>
+            )}
             <th scope="col" className="px-4 py-2">
               <span className="sr-only">Ações</span>
             </th>
@@ -140,6 +209,7 @@ function ConteudoDasApresentacoes({
             <LinhaDaApresentacao
               key={apresentacao.id}
               apresentacao={apresentacao}
+              podeEmitir={podeEmitir}
             />
           ))}
         </tbody>
@@ -163,11 +233,15 @@ function textoDosPais(apresentacao: ApresentacaoResponse): string {
   return pais.join(" · ");
 }
 
+type LinhaDaApresentacaoProps = {
+  apresentacao: ApresentacaoResponse;
+  podeEmitir: boolean;
+};
+
 function LinhaDaApresentacao({
   apresentacao,
-}: {
-  apresentacao: ApresentacaoResponse;
-}) {
+  podeEmitir,
+}: LinhaDaApresentacaoProps) {
   return (
     <tr>
       <td className="px-4 py-2 whitespace-nowrap tabular-nums">
@@ -181,13 +255,25 @@ function LinhaDaApresentacao({
       </td>
       <td className="px-4 py-2 text-slate-600">{textoDosPais(apresentacao)}</td>
       <td className="px-4 py-2 text-slate-600">{apresentacao.oficiante}</td>
+      {podeEmitir && (
+        <td className="px-4 py-2">
+          <Certificado
+            numero={apresentacao.numeroDoCertificado}
+            emitir={() => emitirCertificadoDeApresentacao(apresentacao.id)}
+            chaveDoRegistro={CHAVE_DAS_APRESENTACOES}
+          />
+        </td>
+      )}
       <td className="px-4 py-2 text-right">
-        <Link
-          to={`/registros/apresentacoes/${apresentacao.id}/editar`}
-          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Corrigir
-        </Link>
+        {/* Com o certificado emitido, a API recusa a correção (422). */}
+        {apresentacao.numeroDoCertificado === null && (
+          <Link
+            to={`/registros/apresentacoes/${apresentacao.id}/editar`}
+            className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Corrigir
+          </Link>
+        )}
       </td>
     </tr>
   );

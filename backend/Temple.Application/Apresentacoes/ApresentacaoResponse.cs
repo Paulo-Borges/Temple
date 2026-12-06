@@ -8,4 +8,5 @@ public sealed record ApresentacaoResponse(
     string? NomeDoPai,
     string? NomeDaMae,
     DateOnly DataApresentacao,
-    string Oficiante);
+    string Oficiante,
+    int? NumeroDoCertificado);

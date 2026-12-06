@@ -19,7 +19,7 @@ public static class MembroMapeamento
             membro.Ativo);
     }
 
-       public static HistoricoCargoResponse ParaResponse(this HistoricoCargo historico)
+       public static HistoricoCargoResponse ParaResponse(this HistoricoCargo historico, int? numeroDoCertificado)
     {
         return new HistoricoCargoResponse(
             historico.Id,
@@ -30,7 +30,8 @@ public static class MembroMapeamento
             historico.Observacao,
             historico.PromovidoPorId,
             historico.PromovidoPorNome,
-            historico.RegistradoEm);
+            historico.RegistradoEm,
+            numeroDoCertificado);
     }
 
     public static Membro ParaMembro(this CriarMembroRequest request, Igreja igreja)

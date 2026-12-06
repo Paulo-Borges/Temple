@@ -1,5 +1,6 @@
 using FluentValidation;
 using Temple.Application.Autenticacao;
+using Temple.Application.Certificados;
 using Temple.Application.Comum;
 using Temple.Application.Comum.Acesso;
 using Temple.Application.Comum.Excecoes;
@@ -12,6 +13,7 @@ namespace Temple.Application.Membros;
 public sealed class MembroService(
     IMembroRepository membroRepository,
     IIgrejaRepository igrejaRepository,
+    ICertificadoRepository certificadoRepository,
     IUnitOfWork unitOfWork,
     IServicoDeIdentidade servicoDeIdentidade,
     ProvedorDeEscopo provedorDeEscopo,
@@ -148,10 +150,14 @@ public sealed class MembroService(
     {
         Membro membro = await ObterEntidadeAsync(id, cancellationToken);
 
-            return membro.HistoricoCargos
+            IReadOnlyDictionary<Guid, int> numeros = await certificadoRepository.ObterNumerosDasPromocoesAsync(
+            membro.HistoricoCargos.Select(historico => historico.Id).ToList(),
+            cancellationToken);
+
+        return membro.HistoricoCargos
             .OrderBy(historico => historico.DataPromocao)
             .ThenBy(historico => historico.RegistradoEm)
-            .Select(historico => historico.ParaResponse())
+            .Select(historico => historico.ParaResponse(numeros.NumeroDe(historico.Id)))
             .ToList();
     }
 

@@ -53,3 +53,24 @@ api.interceptors.response.use(undefined, (erro: unknown) => {
   // Devolve o erro para quem chamou: a tela continua sabendo que a chamada falhou.
   return Promise.reject(erro);
 });
+
+// Numa chamada com responseType "blob" (os PDFs), até o corpo do erro chega como
+// Blob. Este interceptor lê o Blob de volta como JSON, e o mensagemDoErro continua
+// achando o detail do ProblemDetails ("Certificado nº 99 não encontrado.").
+api.interceptors.response.use(undefined, async (erro: unknown) => {
+  if (
+    isAxiosError(erro) &&
+    erro.response !== undefined &&
+    erro.response.data instanceof Blob &&
+    erro.response.data.type.includes("json")
+  ) {
+    try {
+      const corpo: unknown = JSON.parse(await erro.response.data.text());
+      erro.response.data = corpo;
+    } catch {
+      // Um corpo que não é JSON de verdade: o erro segue com o Blob, como veio.
+    }
+  }
+
+  return Promise.reject(erro);
+});

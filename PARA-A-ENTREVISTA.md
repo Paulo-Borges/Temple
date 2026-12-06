@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B |
 | — | [Git](#git) | — |
 
 ---
@@ -534,6 +534,41 @@
 
 **Onde colocar uma rota de algo que pertence a outra entidade?**
 > Na URL do dono, como na API: o batismo é do membro (`/membros/:id/batismo`, como `/api/membros/{id}/batismo`); a apresentação não pertence a ninguém (`/registros/apresentacoes/...`). Cada rota exige a sua permissão somada à do grupo: o batismo pede `Membros.Ver` e `Registros.Gerenciar`, com dois porteiros aninhados.
+
+### Aula 8.2B: Certificados (emissão, Baixar, Imprimir e 2ª via)
+
+**Como baixar um arquivo (um PDF) com Axios?**
+> Com `responseType: "blob"`: o Axios entrega os bytes num `Blob` em vez de tentar ler como JSON. O nome do arquivo vem do cabeçalho `Content-Disposition` (`filename*=UTF-8''...` tem preferência sobre `filename`). Para salvar, cria-se um endereço temporário com `URL.createObjectURL(blob)`, um `<a>` com `href` nele e o atributo `download` com o nome, e chama-se `link.click()` pelo código; depois, `URL.revokeObjectURL` libera a memória.
+
+**Por que o JavaScript não consegue ler o `Content-Disposition` de uma API em outra origem?**
+> Porque, no CORS, o navegador só expõe ao JavaScript alguns cabeçalhos "seguros" da resposta (`Content-Type`, `Content-Length`, `Cache-Control` e poucos outros). Os demais chegam, mas ficam escondidos do código. A API precisa listá-los em `Access-Control-Expose-Headers`; no ASP.NET Core, `.WithExposedHeaders(HeaderNames.ContentDisposition)` na política de CORS.
+
+**Com `responseType: "blob"`, o que acontece com a resposta de erro?**
+> Ela também chega como `Blob`, inclusive o `ProblemDetails` em JSON de um 404 ou 409, e a tela perde a mensagem do backend. A solução é um interceptor de resposta que, num erro com corpo `Blob` de tipo JSON, lê o texto (`await blob.text()`), faz o `JSON.parse` e põe o objeto de volta em `erro.response.data`. Fica num lugar só (o cliente do Axios) e vale para todas as chamadas de arquivo.
+
+**O que é `URL.createObjectURL` e por que chamar `revokeObjectURL`?**
+> Cria um endereço `blob:` que aponta para bytes na memória da aba, usável como qualquer URL (num link, num `<img>`, numa aba nova). Enquanto o endereço existe, o navegador mantém os bytes guardados; esquecer o `revokeObjectURL` é um vazamento de memória em telas que geram muitos arquivos. Liberar no mesmo instante do clique pode cortar o download em alguns navegadores, por isso se libera com um pequeno atraso.
+
+**Por que o `window.open` depois de um `await` pode ser bloqueado, e como contornar?**
+> O navegador só abre janelas em resposta direta a uma ação da pessoa (a "ativação do usuário"), que dura pouco; depois de esperar a rede, ela pode ter acabado, e a janela é tratada como pop-up indesejado. O contorno é abrir a aba vazia no próprio clique (`window.open("", "_blank")`), guardar a referência e, quando os dados chegarem, mudar o `location` dela. Se a chamada falhar, fecha-se a aba; se o `window.open` devolver `null` (bloqueio total), oferece-se o download.
+
+**Como mostrar numa lista um dado que está em outra tabela sem cair no problema N+1?**
+> Buscando de uma vez para a lista inteira: uma consulta com `WHERE id IN (...)` que devolve um dicionário "id → valor", e o mapeamento consulta o dicionário em memória. Perguntar item por item faria N consultas para N itens (mais a da lista: N+1). No EF Core, um `lista.Contains(coluna)` dentro do `Where` vira o `IN`, e o EF 10 manda a lista como um parâmetro só.
+
+**Por que o número do certificado entra pela resposta, e não pela entidade?**
+> Porque o certificado é outra entidade (outra tabela, que aponta para o batismo ou a apresentação), e o domínio do batismo não precisa saber dela. O serviço busca o número e o mapeamento junta as duas informações na resposta. Acrescentar um campo numa resposta é uma mudança compatível: quem já consumia a API e não conhece o campo o ignora.
+
+**Como transformar uma regra de negócio da API em interface?**
+> Mostrando só a ação que a API aceitaria: "Emitir certificado" sem número; "Certificado nº 12 [Baixar] [Imprimir]" com número; nenhum botão em rebaixamento ou para membro desativado; "Corrigir" escondido quando já há certificado, com o motivo no lugar. A API continua validando (409, 422): a tela só evita que a pessoa descubra a regra pelo erro.
+
+**Para que serve trocar a `key` de um componente de propósito?**
+> Para reiniciar o estado dele: para o React, outra `key` é outro componente, então o antigo é desmontado (com o estado, a mutação e o erro) e um novo é montado limpo. Na busca da 2ª via, `key={numero}` faz o erro do número anterior sumir ao digitar outro. É o jeito idiomático de "zerar" um componente quando a identidade do que ele mostra muda, sem `useEffect` para limpar estado.
+
+**`<input type="number">` ou `type="text"` com `inputMode="numeric"`?**
+> Para códigos e números de documento, `type="text"` com `inputMode="numeric"`: abre o teclado numérico no celular e deixa a validação com o código. O `type="number"` aceita `1e5`, `-3` e `1.5`, mostra setas de incremento, muda o valor com a rolagem do mouse e devolve `""` para entradas inválidas. Ele serve para quantidades, não para identificadores.
+
+**Uma mutação com `onSuccess` no `useMutation` ou no `mutate`?**
+> No `useMutation` vai o que acontece sempre (invalidar a consulta). No `mutate(variaveis, { onSuccess })` vai o que depende de quem chamou: a mesma mutação da 2ª via salva o arquivo no "Baixar" e mostra numa aba no "Imprimir". Os *callbacks* do `mutate` só rodam se o componente ainda estiver na tela.
 
 ---
 

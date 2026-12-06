@@ -33,15 +33,17 @@ public sealed class BatismoService(
         batismoRepository.Adicionar(batismo);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
 
-        return batismo.ParaResponse();
+        // Acabou de ser registrado: ainda não tem certificado.
+        return batismo.ParaResponse(numeroDoCertificado: null);
     }
 
     public async Task<BatismoResponse> ObterAsync(Guid membroId, CancellationToken cancellationToken)
     {
         Membro membro = await ObterMembroAsync(membroId, cancellationToken);
         Batismo batismo = await ObterBatismoAsync(membro.Id, cancellationToken);
+        IReadOnlyDictionary<Guid, int> numeros = await certificadoRepository.ObterNumerosDosBatismosAsync([batismo.Id], cancellationToken);
 
-        return batismo.ParaResponse();
+        return batismo.ParaResponse(numeros.NumeroDe(batismo.Id));
     }
 
     public async Task<BatismoResponse> CorrigirAsync(Guid membroId, BatismoRequest request, CancellationToken cancellationToken)
@@ -56,7 +58,7 @@ public sealed class BatismoService(
 
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);
 
-        return batismo.ParaResponse();
+        return batismo.ParaResponse(numeroDoCertificado: null);
     }
 
     private async Task<Membro> ObterMembroAsync(Guid id, CancellationToken cancellationToken)

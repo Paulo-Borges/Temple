@@ -7,6 +7,8 @@ export type BatismoResponse = {
   dataBatismo: DataIso;
   oficiante: string;
   local: string | null;
+  // null enquanto o certificado não for emitido.
+  numeroDoCertificado: number | null;
 };
 
 // O mesmo corpo para registrar (POST) e corrigir (PUT).
@@ -26,6 +28,7 @@ export type ApresentacaoResponse = {
   nomeDaMae: string | null;
   dataApresentacao: DataIso;
   oficiante: string;
+  numeroDoCertificado: number | null;
 };
 
 // POST /api/apresentacoes

@@ -25,6 +25,8 @@ export type HistoricoCargoResponse = {
   promovidoPorId: Guid | null;
   promovidoPorNome: string | null;
   registradoEm: DataHoraIso | null;
+  // null enquanto o certificado da promoção não for emitido.
+  numeroDoCertificado: number | null;
 };
 
 // POST /api/membros

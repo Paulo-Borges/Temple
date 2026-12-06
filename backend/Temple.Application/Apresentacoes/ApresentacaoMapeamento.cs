@@ -4,7 +4,7 @@ namespace Temple.Application.Apresentacoes;
 
 public static class ApresentacaoMapeamento
 {
-    public static ApresentacaoResponse ParaResponse(this ApresentacaoCrianca apresentacao)
+        public static ApresentacaoResponse ParaResponse(this ApresentacaoCrianca apresentacao, int? numeroDoCertificado)
     {
         return new ApresentacaoResponse(
             apresentacao.Id,
@@ -14,6 +14,7 @@ public static class ApresentacaoMapeamento
             apresentacao.NomeDoPai,
             apresentacao.NomeDaMae,
             apresentacao.DataApresentacao,
-            apresentacao.Oficiante);
+            apresentacao.Oficiante,
+            numeroDoCertificado);
     }
 }

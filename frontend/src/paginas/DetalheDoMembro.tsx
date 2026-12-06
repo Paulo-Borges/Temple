@@ -1,13 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { useBatismo } from "../api/batismos";
+import { chaveDoBatismo, useBatismo } from "../api/batismos";
+import {
+  emitirCertificadoDeBatismo,
+  emitirCertificadoDePromocao,
+} from "../api/certificados";
 import { mensagemDoErro } from "../api/erros";
 import { ehGuid, formatarData, formatarDataEHora } from "../api/formatos";
 import { useIgreja } from "../api/igrejas";
 import {
   ativarMembro,
   CHAVE_DOS_MEMBROS,
+  chaveDoHistoricoDeCargos,
   desativarMembro,
   useHistoricoDeCargos,
   useMembro,
@@ -16,6 +21,7 @@ import type { Guid } from "../api/tipos/comum";
 import { ROTULOS_DE_CARGO, ROTULOS_DE_GRUPO } from "../api/tipos/enums";
 import type { MembroResponse } from "../api/tipos/membros";
 import { usePode } from "../autenticacao/permissoes";
+import { Certificado } from "../components/Certificado";
 
 const classeDoLink =
   "text-sm font-medium text-temple-azul underline hover:no-underline";
@@ -118,7 +124,7 @@ function FichaDoMembro({ id }: { id: Guid }) {
         <BatismoNaFicha membroId={id} membroAtivo={dados.ativo} />
       )}
 
-      <HistoricoDeCargos membroId={id} />
+      <HistoricoDeCargos membroId={id} membroAtivo={dados.ativo} />
     </section>
   );
 }
@@ -204,6 +210,7 @@ function BatismoNaFicha({ membroId, membroAtivo }: BatismoNaFichaProps) {
 
 function ConteudoDoBatismo({ membroId, membroAtivo }: BatismoNaFichaProps) {
   const batismo = useBatismo(membroId);
+  const pode = usePode();
 
   if (batismo.isPending) {
     return <p className="text-sm text-slate-500">Carregando o batismo…</p>;
@@ -232,7 +239,7 @@ function ConteudoDoBatismo({ membroId, membroAtivo }: BatismoNaFichaProps) {
     );
   }
 
-  const { dataBatismo, oficiante, local } = batismo.data;
+  const { dataBatismo, oficiante, local, numeroDoCertificado } = batismo.data;
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm">
@@ -241,30 +248,54 @@ function ConteudoDoBatismo({ membroId, membroAtivo }: BatismoNaFichaProps) {
         <Item rotulo="Oficiante">{oficiante}</Item>
         <Item rotulo="Local">{local === null ? "Não informado" : local}</Item>
       </dl>
-      <Link
-        to={`/membros/${membroId}/batismo`}
-        className={`mt-4 inline-block ${classeDaAcao}`}
-      >
-        Corrigir batismo
-      </Link>
+      <div className="mt-4 flex flex-wrap items-start gap-3">
+        {/* Com o certificado emitido, a API recusa a correção (422). */}
+        {numeroDoCertificado === null ? (
+          <Link to={`/membros/${membroId}/batismo`} className={classeDaAcao}>
+            Corrigir batismo
+          </Link>
+        ) : (
+          <p className="text-xs text-slate-500">
+            Com o certificado emitido, o batismo não pode mais ser corrigido.
+          </p>
+        )}
+        {/* Um membro desativado não recebe certificado novo, mas a 2ª via continua. */}
+        {pode("Certificados.Emitir") &&
+          (membroAtivo || numeroDoCertificado !== null) && (
+            <Certificado
+              numero={numeroDoCertificado}
+              emitir={() => emitirCertificadoDeBatismo(membroId)}
+              chaveDoRegistro={chaveDoBatismo(membroId)}
+            />
+          )}
+      </div>
     </div>
   );
 }
 
 // Só leitura: a promoção (o botão que grava no histórico) chega na aula 8.3.
-function HistoricoDeCargos({ membroId }: { membroId: Guid }) {
+type HistoricoDeCargosProps = {
+  membroId: Guid;
+  membroAtivo: boolean;
+};
+
+function HistoricoDeCargos({ membroId, membroAtivo }: HistoricoDeCargosProps) {
   return (
     <section>
       <h3 className="font-semibold text-temple-azul">Histórico de cargos</h3>
       <div className="mt-3">
-        <ConteudoDoHistorico membroId={membroId} />
+        <ConteudoDoHistorico membroId={membroId} membroAtivo={membroAtivo} />
       </div>
     </section>
   );
 }
 
-function ConteudoDoHistorico({ membroId }: { membroId: Guid }) {
+function ConteudoDoHistorico({
+  membroId,
+  membroAtivo,
+}: HistoricoDeCargosProps) {
   const historico = useHistoricoDeCargos(membroId);
+  const pode = usePode();
 
   if (historico.isPending) {
     return <p className="text-sm text-slate-500">Carregando o histórico…</p>;
@@ -316,6 +347,20 @@ function ConteudoDoHistorico({ membroId }: { membroId: Guid }) {
                 Registrado por {mudanca.promovidoPorNome} em{" "}
                 {formatarDataEHora(mudanca.registradoEm)}
               </p>
+            )}
+          {/* Rebaixamento não tem certificado, e membro desativado não recebe um novo (422). */}
+          {pode("Certificados.Emitir") &&
+            !mudanca.rebaixamento &&
+            (membroAtivo || mudanca.numeroDoCertificado !== null) && (
+              <div className="mt-3">
+                <Certificado
+                  numero={mudanca.numeroDoCertificado}
+                  emitir={() =>
+                    emitirCertificadoDePromocao(membroId, mudanca.id)
+                  }
+                  chaveDoRegistro={chaveDoHistoricoDeCargos(membroId)}
+                />
+              </div>
             )}
         </li>
       ))}
