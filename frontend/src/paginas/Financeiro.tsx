@@ -101,6 +101,18 @@ export function Financeiro() {
             <span className="text-xs text-slate-500">Atualizando…</span>
           )}
           <Link
+            to="/financeiro/relatorio"
+            className="text-sm font-medium text-temple-azul underline hover:no-underline"
+          >
+            Relatório
+          </Link>
+          <Link
+            to="/financeiro/fechamentos"
+            className="text-sm font-medium text-temple-azul underline hover:no-underline"
+          >
+            Fechamentos
+          </Link>
+          <Link
             to="/financeiro/novo"
             className="rounded-md bg-temple-azul px-3 py-1.5 text-sm font-medium text-white hover:bg-temple-azul/90"
           >

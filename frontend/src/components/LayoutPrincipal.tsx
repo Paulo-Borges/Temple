@@ -55,35 +55,38 @@ export function LayoutPrincipal() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <Cabecalho titulo="Temple" subtitulo="Sistema de gestão de igrejas">
-        <div className="flex items-end gap-6">
-          <MenuDoUsuario />
-          <Saudacao />
-        </div>
-      </Cabecalho>
+    <div className="min-h-screen bg-slate-50 text-slate-800 print:bg-white">
+      {/* print:hidden: na impressão, só o conteúdo da página. */}
+      <div className="print:hidden">
+        <Cabecalho titulo="Temple" subtitulo="Sistema de gestão de igrejas">
+          <div className="flex items-end gap-6">
+            <MenuDoUsuario />
+            <Saudacao />
+          </div>
+        </Cabecalho>
 
-      <nav
-        aria-label="Menu principal"
-        className="border-b border-slate-200 bg-white"
-      >
-        <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-6 py-2">
-          {itensVisiveis.map((item) => (
-            <li key={item.caminho}>
-              {/* end: o "/" só fica ativo no início, e não em toda rota que começa com "/". */}
-              <NavLink
-                to={item.caminho}
-                end={item.caminho === "/"}
-                className={classeDoLink}
-              >
-                {item.rotulo}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+        <nav
+          aria-label="Menu principal"
+          className="border-b border-slate-200 bg-white"
+        >
+          <ul className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-6 py-2">
+            {itensVisiveis.map((item) => (
+              <li key={item.caminho}>
+                {/* end: o "/" só fica ativo no início, e não em toda rota que começa com "/". */}
+                <NavLink
+                  to={item.caminho}
+                  end={item.caminho === "/"}
+                  className={classeDoLink}
+                >
+                  {item.rotulo}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
 
-      <main className="mx-auto max-w-5xl px-6 py-10">
+      <main className="mx-auto max-w-5xl px-6 py-10 print:max-w-none print:p-0">
         <ConteudoDaPagina />
       </main>
     </div>

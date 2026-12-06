@@ -9,6 +9,7 @@ import { DetalheDoMembro } from "./paginas/DetalheDoMembro";
 import { EditarApresentacao } from "./paginas/EditarApresentacao";
 import { EditarIgreja } from "./paginas/EditarIgreja";
 import { EditarMembro } from "./paginas/EditarMembro";
+import { Fechamentos } from "./paginas/Fechamentos";
 import { Financeiro } from "./paginas/Financeiro";
 import { Igrejas } from "./paginas/Igrejas";
 import { Inicio } from "./paginas/Inicio";
@@ -23,6 +24,7 @@ import { NovoMembro } from "./paginas/NovoMembro";
 import { PaginaDeErro } from "./paginas/PaginaDeErro";
 import { PromocaoDoMembro } from "./paginas/PromocaoDoMembro";
 import { Registros } from "./paginas/Registros";
+import { RelatorioFinanceiro } from "./paginas/RelatorioFinanceiro";
 
 // O mapa do site. Criado uma vez só, fora dos componentes, e entregue ao <RouterProvider>.
 export const roteador = createBrowserRouter([
@@ -115,6 +117,8 @@ export const roteador = createBrowserRouter([
             children: [
               { path: "financeiro", Component: Financeiro },
               { path: "financeiro/novo", Component: NovoLancamento },
+              { path: "financeiro/relatorio", Component: RelatorioFinanceiro },
+              { path: "financeiro/fechamentos", Component: Fechamentos },
               { path: "financeiro/:id", Component: DetalheDoLancamento },
             ],
           },

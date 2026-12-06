@@ -72,3 +72,83 @@ export type CriarDespesaRequest = {
 export type EstornarLancamentoRequest = {
   motivo: string;
 };
+
+// GET /api/relatorios-financeiros/mensal: SaldoFinal = SaldoAnterior + Entradas - Saídas.
+export type TotalPorTipoResponse = {
+  tipo: TipoLancamento;
+  total: number;
+};
+
+export type TotalPorCategoriaResponse = {
+  categoria: CategoriaDespesa;
+  total: number;
+};
+
+export type RelatorioMensalResponse = {
+  igrejaId: Guid;
+  nomeDaIgreja: string;
+  ano: number;
+  mes: number;
+  saldoAnterior: number;
+  totalEntradas: number;
+  totalSaidas: number;
+  saldoFinal: number;
+  entradasPorTipo: readonly TotalPorTipoResponse[];
+  saidasPorCategoria: readonly TotalPorCategoriaResponse[];
+};
+
+// GET /api/relatorios-financeiros/consolidado: a matriz com as filiais.
+export type ResumoDaIgrejaResponse = {
+  igrejaId: Guid;
+  nomeDaIgreja: string;
+  ehMatriz: boolean;
+  saldoAnterior: number;
+  totalEntradas: number;
+  totalSaidas: number;
+  saldoFinal: number;
+};
+
+export type RelatorioConsolidadoResponse = {
+  matrizId: Guid;
+  nomeDaMatriz: string;
+  ano: number;
+  mes: number;
+  saldoAnterior: number;
+  totalEntradas: number;
+  totalSaidas: number;
+  saldoFinal: number;
+  igrejas: readonly ResumoDaIgrejaResponse[];
+};
+
+// GET /api/fechamentos, POST /fechar e POST /reabrir
+export type FechamentoResponse = {
+  id: Guid;
+  igrejaId: Guid;
+  ano: number;
+  mes: number;
+  saldoAnterior: number;
+  totalEntradas: number;
+  totalSaidas: number;
+  saldoFinal: number;
+  fechadoPorId: Guid;
+  fechadoPorNome: string;
+  fechadoEm: DataHoraIso;
+  reaberto: boolean;
+  motivoDaReabertura: string | null;
+  reabertoPorId: Guid | null;
+  reabertoPorNome: string | null;
+  reabertoEm: DataHoraIso | null;
+};
+
+export type FecharMesRequest = {
+  igrejaId: Guid;
+  ano: number;
+  mes: number;
+};
+
+export type ReabrirMesRequest = {
+  igrejaId: Guid;
+  ano: number;
+  mes: number;
+  motivo: string;
+};

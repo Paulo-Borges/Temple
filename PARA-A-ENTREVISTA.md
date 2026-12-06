@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B |
 | — | [Git](#git) | — |
 
 ---
@@ -645,6 +645,56 @@
 
 **O que fazer com um componente que ninguém mais usa?**
 > Apagar. Código morto confunde quem lê, aparece em buscas e precisa ser mantido sem servir para nada; o histórico do Git guarda a versão antiga, se um dia for preciso. O build confirma a remoção: se alguém ainda o importasse, falharia.
+
+### Aula 8.4B: Relatório financeiro e fechamento do mês
+
+**Como invalidar o cache de várias telas depois de uma mutação, sem acoplar uma à outra?**
+> Com chaves hierárquicas no TanStack Query. A invalidação compara pelo prefixo: `invalidateQueries({ queryKey: ["lancamentos"] })` derruba todas as chaves que começam com `"lancamentos"`. Os relatórios (`["lancamentos", "relatorio-mensal", filtros]`) e os fechamentos ficam debaixo desse prefixo, então o formulário de lançamento invalida os relatórios sem saber que eles existem, e fechar um mês atualiza a lista de lançamentos.
+
+**Por que não usar `Date` para representar o mês de um relatório?**
+> Porque `Date` é um instante, com fuso horário, e um mês do calendário é um valor como `{ ano, mes }`. Com `Date`, aparecem o `getMonth()` começando em 0, o fuso empurrando "1º de novembro 00:00" para 31 de outubro e o horário de verão. Um tipo pequeno e explícito, com funções puras para o mês anterior e o seguinte (tratando a virada do ano), evita essa classe de bugs.
+
+**O que é um comparador e qual é o contrato dele?**
+> Uma função `(a, b) => number` que devolve um número negativo se `a` vem antes, zero se são equivalentes e positivo se `a` vem depois. É o contrato do `sort`/`toSorted`, e serve também para comparações avulsas (`compararMeses(a, b) > 0`).
+
+**`campo?: string` ou `campo: string | null` num tipo de resposta?**
+> `?` diz que a propriedade pode não existir no objeto. `| null` diz que ela sempre existe e o valor pode ser nulo. Para uma API que sempre manda o campo (como os dados da reabertura de um fechamento), `| null` descreve o contrato com exatidão.
+
+**Como fazer uma página ficar boa impressa?**
+> Com `@media print`, que no Tailwind é a variante `print:`: esconder o que é de navegação (menu, filtros, botões), tirar sombras e fundos e aproveitar a largura da folha. O `window.print()` abre o diálogo do navegador, que também salva em PDF, sem biblioteca. O navegador não imprime cores de fundo por padrão; para o que é informação, como as barras, `print-color-adjust: exact`.
+
+**Como fazer um gráfico de barras simples sem biblioteca?**
+> Uma `<div>` de fundo com outra dentro, de `width` em porcentagem do maior valor (`style`, porque o valor é calculado em tempo de execução). A barra leva `aria-hidden`, e o número fica em texto ao lado. Uma biblioteca de gráficos só se paga com eixos, interação ou muitos tipos de gráfico.
+
+**`sort` ou `toSorted`?**
+> O `sort` ordena no lugar e devolve o mesmo array, alterado. O `toSorted` (ES2023) devolve um array novo. Em React, alterar props ou estado no lugar é um bug clássico, porque a referência não muda e o React não percebe; com a lista `readonly`, o TypeScript nem deixa usar o `sort`. Os irmãos são `toReversed`, `toSpliced` e `with`.
+
+**Por que não montar nomes de classe do Tailwind com template string?**
+> Porque o Tailwind gera o CSS lendo o código-fonte como texto e procurando classes inteiras. `` `text-${cor}-700` `` nunca aparece inteiro no código, e a classe some do CSS final. Passa-se ou mapeia-se a classe completa (`"text-red-700"`).
+
+**Como deixar um botão de alternar acessível?**
+> Com `aria-pressed="true"` ou `"false"` num `<button>`: o leitor de tela anuncia "pressionado". A variante `aria-pressed:` do Tailwind estiliza a partir do mesmo atributo, e o estado visual e o acessível nunca divergem. Um `role="group"` com `aria-label` dá nome ao conjunto.
+
+**Para que serve a prop `key` além das listas?**
+> Para dizer ao React que um componente é outro: quando a `key` muda, ele desmonta o antigo e monta um novo, com o estado zerado. É o jeito idiomático de resetar um componente (trocar de igreja, recomeçar um formulário), em vez de um `useEffect` que copia props para o estado.
+
+**Por que o `useState(props.x)` não acompanha a prop, e como a `key` resolve?**
+> O argumento do `useState` é só o valor inicial, lido na primeira montagem. Se o estado nasce de uma prop, a `key` precisa mudar sempre que esse valor inicial deixa de valer, e não só quando a prop muda. No fechamento, a `key` só com o mês proposto falhava: com novembro proposto, a pessoa voltava para outubro e fechava, e o proposto continuava novembro, então a tela ficava presa na confirmação de outubro. Com o tamanho da lista na `key`, todo fechamento recria o formulário.
+
+**Como fazer a confirmação de uma ação irreversível?**
+> Em dois passos na própria tela, mostrando as consequências (os totais que vão ficar gravados), com botões explícitos de confirmar e de cancelar, e voltando ao primeiro passo se a pessoa muda a escolha. O `window.confirm` é bloqueante, não tem estilo e não mostra informação. O backend continua validando, porque a confirmação é experiência de uso.
+
+**Onde fica o estado de uma mensagem de sucesso?**
+> No componente que continua existindo depois da ação. Se o formulário que fez a ação é recriado ou desmontado, um estado dentro dele se perde; por isso o aviso sobe para o painel, e o formulário recebe um callback (`aoConcluir`).
+
+**Por que devolver a promessa do `invalidateQueries` no `onSuccess`?**
+> Porque a mutação só é dada como concluída depois que essa promessa termina. O `isPending` passa a cobrir o recarregamento dos dados, e a tela não mostra um instante com o sucesso e a lista velha.
+
+**Se a regra "fechar em ordem" está no backend, por que o front calcula o próximo mês?**
+> Pela experiência de uso: a tela já propõe o mês certo na maioria dos casos e nem oferece um mês que não terminou. A regra continua sendo do backend, que protege contra qualquer cliente; o front mostra a mensagem do 422. Da mesma forma, esconder "Reabrir" de quem não tem a permissão é interface, não segurança.
+
+**Reabrir apagando o fechamento ou guardando a reabertura?**
+> Guardando: o fechamento reaberto continua no histórico, com quem reabriu, quando e por quê, e fechar de novo gera um registro novo. É uma trilha de auditoria; no financeiro, nada some sem rastro.
 
 ---
 

@@ -124,3 +124,34 @@ export function lerReais(texto: string): number | null {
 
   return Number(comPonto);
 }
+
+// Um mês de um ano: os relatórios e os fechamentos são por mês.
+export type MesDoAno = {
+  ano: number;
+  mes: number;
+};
+
+export function mesAtual(): MesDoAno {
+  const hoje = hojeNoCalendario();
+
+  return { ano: hoje.ano, mes: hoje.mes };
+}
+
+// A virada do ano: antes de janeiro vem o dezembro do ano anterior.
+export function mesAnteriorA({ ano, mes }: MesDoAno): MesDoAno {
+  return mes === 1 ? { ano: ano - 1, mes: 12 } : { ano, mes: mes - 1 };
+}
+
+export function mesSeguinteA({ ano, mes }: MesDoAno): MesDoAno {
+  return mes === 12 ? { ano: ano + 1, mes: 1 } : { ano, mes: mes + 1 };
+}
+
+// Negativo se a vem antes de b, zero se são o mesmo mês, positivo se vem depois.
+export function compararMeses(a: MesDoAno, b: MesDoAno): number {
+  return a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes;
+}
+
+// (2026, 11) → "novembro de 2026"
+export function nomeDoMesDoAno({ ano, mes }: MesDoAno): string {
+  return `${nomeDoMes(mes)} de ${ano}`;
+}
