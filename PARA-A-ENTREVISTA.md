@@ -13,7 +13,7 @@
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
-| 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B |
+| 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B, 9.2 |
 | — | [Git](#git) | — |
 
 ---
@@ -927,6 +927,35 @@
 
 **Teste de unidade, de integração ou ponta a ponta?**
 > Unidade: funções e esquemas. Integração: uma tela com o estado, o cliente HTTP e o roteador juntos, só com a API falsa. Ponta a ponta: navegador e API reais (Playwright, Cypress). O "troféu de testes" (Kent C. Dodds) põe o maior peso na integração, pela relação entre confiança e custo.
+
+### Aula 9.2: Revisão de boas práticas, integração contínua e próximos passos
+
+**Quais são os pontos fortes e fracos do seu projeto?**
+> Ter a resposta pronta, com exemplos. Fortes: camadas com a dependência para dentro, entidades que se protegem, validação em duas camadas, rotas fechadas por padrão, escopo aplicado no banco (com 404 para não revelar dados), regras repetidas no banco, testes nas duas pontas e CI. Fracos, com honestidade: as permissões só mudam no próximo login, não há limite de tentativas por endereço, faltam testes de integração da API e o JavaScript é um arquivo só. Apontar os próprios pontos fracos, com a proposta de correção, mostra maturidade.
+
+**O que é integração contínua?**
+> Integrar as mudanças no ramo principal com frequência, com cada integração verificada automaticamente (build e testes) numa máquina limpa. O objetivo é achar o problema minutos depois de criado, e não semanas depois, na hora de publicar. Ela pega o esquecimento (não rodou os testes), o "na minha máquina funciona" e a mudança de outra pessoa.
+
+**Qual é a diferença entre CI e CD?**
+> CI é compilar e testar a cada mudança. CD pode ser *Continuous Delivery* (todo commit aprovado fica pronto para publicar, com um botão) ou *Continuous Deployment* (todo commit aprovado é publicado, sem intervenção humana).
+
+**Como é a estrutura de um workflow do GitHub Actions?**
+> Um YAML em `.github/workflows/`: `on` diz quando roda (push, pull request, agenda), `jobs` são os trabalhos (cada um numa máquina nova, em paralelo, a menos que um dependa do outro com `needs`) e `steps` são os passos em ordem, com `uses` (uma *action* pronta, fixada por versão) ou `run` (um comando). Se um passo falha, o job para e fica vermelho.
+
+**Por que `npm ci` na CI, e não `npm install`?**
+> O `ci` apaga a `node_modules` e instala exatamente o que está no lockfile, falhando se o `package.json` e o lock discordarem. O `install` pode atualizar o lock e instalar versões diferentes. Na CI, queremos reprodutibilidade: testar o que está no Git.
+
+**Como proteger um pipeline de CI?**
+> Segredos nos *secrets* do repositório, nunca no código nem no YAML; o token do workflow com o mínimo de permissão (`permissions: contents: read`); as *actions* de terceiros fixadas por versão (ou, com mais rigor, pelo hash do commit); e cuidado com workflows disparados por pull requests de fora, que não devem ter acesso aos segredos.
+
+**O que faz um pipeline de CI ser bom?**
+> Rápido (jobs em paralelo, cache das dependências, os passos baratos primeiro), confiável (sem testes instáveis, que ensinam a equipe a ignorar o vermelho) e bloqueante (com a proteção do ramo, nada entra no `main` com a CI vermelha).
+
+**Por que rodar a CI em Linux se a equipe usa Windows?**
+> Porque as máquinas Linux são as mais rápidas e baratas, e é onde a maioria das APIs roda em produção. A CI vira também um teste de portabilidade: maiúsculas e minúsculas nos caminhos, quebras de linha, binários nativos por sistema (o lockfile precisa ter os pacotes de Linux para o `npm ci`).
+
+**Como você prioriza a dívida técnica?**
+> Escrevendo cada item com o problema, a proposta e o tamanho, e ordenando pelo risco: primeiro segurança (permissões que demoram a valer, força bruta no login), depois o que reduz o risco das próximas mudanças (testes de integração), depois desempenho e experiência. Decisões de negócio em aberto vão para quem usa o sistema, e não para o código.
 
 ---
 

@@ -1,0 +1,77 @@
+# Integração contínua: a cada push e a cada pull request no main, o GitHub
+# compila e testa o backend e o frontend numa máquina limpa.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# O mínimo de permissão: o workflow só lê o código, não publica nada.
+permissions:
+  contents: read
+
+# Um push novo no mesmo ramo cancela a execução anterior, que já ficou velha.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      # A versão do SDK sai do global.json: a CI usa a mesma da máquina de desenvolvimento.
+      - name: Instalar o .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - name: Restaurar os pacotes
+        run: dotnet restore
+
+      # Release, como numa publicação. Os avisos continuam virando erro (Directory.Build.props).
+      - name: Compilar
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Testar
+        run: dotnet test --no-build --configuration Release
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      # O cache guarda os pacotes baixados entre as execuções, pela chave do package-lock.json.
+      - name: Instalar o Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci: instala exatamente o que está no package-lock.json, do zero.
+      - name: Instalar as dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testar
+        run: npm test
+
+      # O tsc do build também confere os tipos dos testes.
+      - name: Compilar
+        run: npm run build

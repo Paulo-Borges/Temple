@@ -1,10 +1,12 @@
 # ⛪ Temple: Sistema de Gestão de Igrejas
 
+[![CI](https://github.com/Paulo-Borges/Temple/actions/workflows/ci.yml/badge.svg)](https://github.com/Paulo-Borges/Temple/actions/workflows/ci.yml)
+
 Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos eclesiásticos, perfis de acesso, aniversariantes, certificados e financeiro**.
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir), o **fechamento do mês** (com a confirmação, o histórico e a reabertura) e a **foto e a carteirinha** do membro (envio com prévia, Baixar e Imprimir). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando. Veja o [Roteiro](#-roteiro).
+> ✅ **Todas as aulas do roteiro concluídas.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir), o **fechamento do mês** (com a confirmação, o histórico e a reabertura) e a **foto e a carteirinha** do membro (envio com prévia, Baixar e Imprimir). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando, e a **integração contínua** (GitHub Actions) roda os dois a cada push. Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
 
 ---
 
@@ -18,6 +20,7 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 - [Como executar](#-como-executar)
 - [Boas práticas adotadas](#-boas-práticas-adotadas)
 - [Roteiro](#-roteiro)
+- [Próximos passos](PROXIMOS-PASSOS.md)
 
 ---
 
@@ -247,6 +250,7 @@ Sem token, ou com um token inválido ou vencido, a resposta é **401**. Com um t
 
 ```
 Temple/
+├── .github/workflows/ci.yml         # integração contínua: build e testes a cada push
 ├── backend/
 │   ├── Temple.slnx                  # solution (formato .slnx)
 │   ├── global.json                  # fixa o SDK do .NET 10
@@ -281,6 +285,7 @@ Temple/
 │   └── package.json
 ├── PLANO-DE-ESTUDO.md               # roteiro das aulas e diário do projeto
 ├── PARA-A-ENTREVISTA.md             # perguntas de entrevista sobre cada aula
+├── PROXIMOS-PASSOS.md               # o que ficou de fora do curso, em ordem de prioridade
 └── README.md
 ```
 
@@ -500,6 +505,8 @@ Os testes ficam ao lado dos arquivos testados (`formatos.ts` e `formatos.test.ts
 - Rotas protegidas por perfil.
 - Testes com Vitest e Testing Library que procuram a tela como a pessoa (pelo papel e pelo nome acessível) e simulam a interação com o user-event; a API falsa (MSW) intercepta na rede, então o Axios, os interceptores e o tratamento de erros rodam como na produção.
 
+**Integração contínua** (`.github/workflows/ci.yml`): a cada push e pull request no `main`, o GitHub compila o backend em Release (com os avisos como erro) e roda os testes do xUnit e, em paralelo, roda o lint, os testes do Vitest e o build do frontend, numa máquina Linux limpa. O workflow só tem permissão de leitura, e um push novo cancela a execução anterior.
+
 **Commits** no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `chore:`…).
 
 ---
@@ -518,6 +525,6 @@ Os testes ficam ao lado dos arquivos testados (`formatos.ts` e `formatos.test.ts
 | 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | ✅ |
 | 7 | Integração front + API: Axios, TanStack Query, login, rotas protegidas e formulários | ✅ |
 | 8 | Funcionalidades finais: aniversariantes, certificados, financeiro e carteirinhas | ✅ |
-| 9 | Qualidade: testes (xUnit ✅ e Vitest ✅) e revisão | 🔄 |
+| 9 | Qualidade: testes (xUnit e Vitest), integração contínua e revisão | ✅ |
 
-O passo a passo de cada aula, as decisões tomadas e o diário do projeto estão no [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md).
+O passo a passo de cada aula, as decisões tomadas e o diário do projeto estão no [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md). O que ficou para depois está no [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).
