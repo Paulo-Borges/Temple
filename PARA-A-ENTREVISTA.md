@@ -14,6 +14,7 @@
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B, 9.2 |
+| 10 | [Evolução](#módulo-10-evolução) | 10.1 |
 | — | [Git](#git) | — |
 
 ---
@@ -956,6 +957,51 @@
 
 **Como você prioriza a dívida técnica?**
 > Escrevendo cada item com o problema, a proposta e o tamanho, e ordenando pelo risco: primeiro segurança (permissões que demoram a valer, força bruta no login), depois o que reduz o risco das próximas mudanças (testes de integração), depois desempenho e experiência. Decisões de negócio em aberto vão para quem usa o sistema, e não para o código.
+
+---
+
+## Módulo 10: Evolução
+
+### Aula 10.1: Segurança (os perfis a cada requisição, o limite no login e o relógio do token)
+
+**Um JWT foi emitido com um perfil que depois foi retirado. O que acontece?**
+> Se as permissões estão dentro do token, elas continuam valendo até ele vencer: o JWT é assinado, não pode ser alterado, e o servidor não guarda estado para revogá-lo. As saídas: ler as permissões do banco a cada requisição, conferir um carimbo de segurança (o *security stamp* do Identity) que muda junto com os perfis, ou tokens curtos com *refresh token*. Cada uma troca imediatismo por custo.
+
+**Autenticação ou autorização?**
+> A autenticação responde "quem é você?" (o token válido e assinado). A autorização responde "o que você pode fazer?" (perfis, permissões, escopo). Um usuário pode estar autenticado e sem autorização nenhuma, como o membro desativado com um token ainda válido.
+
+**JWT é *stateless*. Ler o banco a cada requisição não contradiz isso?**
+> Em parte, e é uma troca consciente: o token continua dispensando a sessão no servidor para a identidade, e as permissões, que mudam, vêm do banco. A consulta é pequena e pode ganhar um cache curto se o volume pedir, aceitando esse atraso na revogação.
+
+**O que é o `IClaimsTransformation`?**
+> Um ponto de extensão do ASP.NET Core que roda depois da autenticação e antes da autorização, em cada requisição autenticada, e pode acrescentar ou trocar claims do usuário. É o lugar para enriquecer a identidade com dados que não estão no token. Pode ser chamado mais de uma vez por requisição, então precisa ser idempotente (uma marca na identidade criada resolve).
+
+**Como o `RequireRole` enxerga perfis de mais de uma identidade?**
+> O `ClaimsPrincipal` pode ter várias `ClaimsIdentity`, e o `IsInRole` procura em todas, cada uma com o seu `RoleClaimType`. Por isso dá para acrescentar uma identidade só com os perfis do banco, sem mexer na do token. E por isso o token não pode continuar com os perfis: o `RequireRole` passaria por ele.
+
+**O que vai dentro de um JWT?**
+> O mínimo para identificar a pessoa e validar o token: `sub`, `iss`, `aud`, `exp`, `iat` e, se útil, o nome e o e-mail. O conteúdo é só codificado em base64, não criptografado: qualquer um lê. Nada de segredos, e cuidado com dados que mudam, que ficam congelados até o token vencer.
+
+**Por que não colar um token em sites de decodificação?**
+> Porque o token é a credencial: quem o tem age como o usuário até ele vencer, e um site de terceiros pode registrar o que recebe. Decodifique localmente (`atob` no console, um script, a IDE).
+
+**Como proteger um endpoint de login contra força bruta?**
+> Em camadas: o bloqueio de conta depois de N erros (contra quem ataca uma conta), o limite por endereço (contra quem tenta uma senha em muitas contas, o *password spraying*), mensagens que não revelam se o e-mail existe e, para casos sérios, CAPTCHA e 2FA.
+
+**Quais algoritmos de rate limiting você conhece?**
+> Janela fixa (N por janela, zera na virada; simples, com o pico na virada), janela deslizante (suaviza o pico), balde de fichas (rajadas curtas com média controlada) e concorrência (quantas rodam ao mesmo tempo). No ASP.NET Core: `AddRateLimiter`, `RateLimitPartition` e `[EnableRateLimiting]`.
+
+**Qual status HTTP para limite excedido, e o que mais vai na resposta?**
+> O 429 Too Many Requests, com o cabeçalho `Retry-After` e um corpo explicando. O padrão do ASP.NET Core é 503, que é enganoso: o serviço está no ar.
+
+**Qual é o cuidado com o IP do cliente atrás de um proxy?**
+> Atrás de um proxy reverso, o `RemoteIpAddress` é o do proxy, e o limite valeria para todos juntos. O IP real vem no `X-Forwarded-For`, que só deve ser aceito de proxies conhecidos (`UseForwardedHeaders` com `KnownProxies`/`KnownNetworks`); sem essa lista, qualquer um forja o cabeçalho.
+
+**Rate limiting na aplicação ou na infraestrutura?**
+> Os dois são comuns. Na infraestrutura (gateway, WAF, Nginx), protege antes de chegar à aplicação e vale para todas as instâncias. Na aplicação, conhece as regras de negócio. O limitador do ASP.NET Core conta por instância: com várias instâncias, cada uma tem o seu contador, a menos que se use um armazenamento compartilhado.
+
+**Por que a ordem dos middlewares importa para o limite?**
+> O `UseRateLimiter` vem depois do `UseCors`, para o 429 sair com os cabeçalhos do CORS (senão o navegador esconderia a resposta do front), e antes da autenticação, para uma tentativa recusada não custar nada além da contagem.
 
 ---
 

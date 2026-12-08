@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -31,6 +32,8 @@ builder.Services.AddInfrastructure(connectionString, builder.Environment.IsDevel
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioAtual, UsuarioAtual>();
+// Os perfis vêm do banco a cada requisição, e não do token (que só diz quem é a pessoa).
+builder.Services.AddScoped<IClaimsTransformation, PerfisDoBancoNoUsuario>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -67,6 +70,7 @@ builder.Services.AddCors(options => options.AddPolicy(PoliticaDeCorsDoFrontend, 
     .WithExposedHeaders(HeaderNames.ContentDisposition)));
 
 builder.Services.AddProblemDetails();
+builder.Services.AdicionarLimiteDoLogin();
 builder.Services.AddExceptionHandler<TratadorGlobalDeExcecoes>();
 
 builder.Services.AddControllers()
@@ -102,6 +106,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 // Antes da autenticação: o preflight (OPTIONS) não leva token e é respondido aqui mesmo.
 app.UseCors(PoliticaDeCorsDoFrontend);
+// Antes da autenticação: o login é anônimo, e a tentativa a mais é recusada sem custo.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

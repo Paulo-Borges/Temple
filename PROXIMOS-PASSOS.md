@@ -6,23 +6,7 @@
 
 ## 🔐 Segurança
 
-### 1. Perfis conferidos a cada requisição
-- **Problema:** os perfis vão dentro do token, que vale 8 horas. Se o Pastor tirar o perfil de Tesoureiro de alguém, essa pessoa continua com acesso ao financeiro até o token vencer. O escopo de acesso já é lido do banco a cada requisição, mas as permissões não.
-- **Proposta:** um destes caminhos:
-  - conferir o *security stamp* do Identity a cada requisição, que muda quando os perfis mudam e invalida o token;
-  - ler os perfis do banco a cada requisição, com um cache curto;
-  - usar um token de acesso curto (15 minutos) com *refresh token*.
-- **Tamanho:** médio. Mexe na autenticação, no `/me` e no front, se houver *refresh token*.
-
-### 2. Limite de tentativas no login
-- **Problema:** o Identity já bloqueia **a conta** depois de várias senhas erradas, mas nada impede alguém de tentar muitas contas diferentes a partir do mesmo endereço.
-- **Proposta:** o *rate limiting* nativo do ASP.NET Core (`AddRateLimiter` + `RequireRateLimiting`) no `POST /api/autenticacao/login`, por exemplo 5 tentativas por minuto por IP, respondendo **429** com `Retry-After`. O front mostraria a mensagem no `mensagemDoErro`.
-- **Tamanho:** pequeno.
-
-### 3. O relógio do token
-- **Problema:** o `GeradorDeTokenJwt` ainda lê `DateTimeOffset.UtcNow` direto. Foi o único ponto que ficou fora da troca pelo `TimeProvider` na 9.1A.
-- **Proposta:** injetar o `TimeProvider` e testar a validade do token com o `FakeTimeProvider`.
-- **Tamanho:** pequeno.
+✅ **Os itens 1 a 3 foram feitos na aula 10.1** (Módulo 10): os perfis passaram a ser lidos do banco a cada requisição, o token leva só a identidade, o login aceita 5 tentativas por minuto por endereço (429) e o gerador do token usa o `TimeProvider`. A numeração dos outros itens continua a mesma.
 
 ---
 

@@ -6,7 +6,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> ✅ **Todas as aulas do roteiro concluídas.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir), o **fechamento do mês** (com a confirmação, o histórico e a reabertura) e a **foto e a carteirinha** do membro (envio com prévia, Baixar e Imprimir). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando, e a **integração contínua** (GitHub Actions) roda os dois a cada push. Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
+> ✅ **Roteiro principal concluído**, e o Módulo 10 (evolução) em andamento. O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir), o **fechamento do mês** (com a confirmação, o histórico e a reabertura) e a **foto e a carteirinha** do membro (envio com prévia, Baixar e Imprimir). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando, e a **integração contínua** (GitHub Actions) roda os dois a cada push. Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
 
 ---
 
@@ -125,15 +125,16 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 - Login com e-mail e senha (ASP.NET Identity), devolvendo um **token JWT** que vale 8 horas.
 - **Todas as rotas exigem login**, exceto a própria rota de login.
 - A conta é **bloqueada por 15 minutos** após 5 senhas erradas.
+- O login aceita no máximo **5 tentativas por minuto vindas do mesmo endereço**; a sexta recebe **429**, com o cabeçalho `Retry-After` e a mensagem em português. Isso segura quem tenta uma senha em muitas contas, o que o bloqueio de conta não pega.
 - Em desenvolvimento, um usuário **Pastor** é criado automaticamente.
 
 **Perfis, permissões e usuários**
-- Cada usuário tem **um ou mais perfis**, gravados como papéis do Identity e enviados no token (claim `role`).
+- Cada usuário tem **um ou mais perfis**, gravados como papéis do Identity. O token diz só **quem** é a pessoa; os perfis são **lidos do banco a cada requisição**.
 - Autorização **por permissão**: cada rota exige uma permissão (`Membros.Ver`, `Membros.Promover`…), e um único arquivo diz quais perfis têm cada uma.
 - O **Pastor** cadastra usuários, lista, consulta e troca os perfis deles.
 - O sistema nunca fica sem Pastor: tirar o perfil do último Pastor é recusado.
 - Erros do Identity em português: e-mail repetido (409) e senha fraca (400).
-- A troca de perfis vale a partir do **próximo login** do usuário (o token vale 8 horas).
+- A troca de perfis vale **na próxima requisição**, sem novo login. Um membro desativado perde todas as permissões na hora, mesmo com um token ainda válido.
 - Cada usuário é **ligado ao seu cadastro de membro**. Um membro só pode ter um usuário, e precisa estar ativo para ser vinculado. O Pastor pode trocar o vínculo depois.
 - Qualquer usuário logado consulta o **próprio cadastro** em `GET /api/membros/meu-cadastro`.
 
@@ -298,7 +299,7 @@ Todas as rotas, **exceto o login**, exigem o cabeçalho `Authorization: Bearer <
 ### Autenticação
 | Método | Rota | Descrição | Permissão |
 |---|---|---|---|
-| `POST` | `/api/autenticacao/login` | Login com e-mail e senha; devolve `{ token, expiraEm }` | Pública |
+| `POST` | `/api/autenticacao/login` | Login com e-mail e senha; devolve `{ token, expiraEm }`. Até 5 tentativas por minuto por endereço (depois, 429) | Pública |
 | `GET` | `/api/autenticacao/me` | Dados e perfis do usuário logado | Qualquer usuário logado |
 
 ### Igrejas
@@ -526,5 +527,6 @@ Os testes ficam ao lado dos arquivos testados (`formatos.ts` e `formatos.test.ts
 | 7 | Integração front + API: Axios, TanStack Query, login, rotas protegidas e formulários | ✅ |
 | 8 | Funcionalidades finais: aniversariantes, certificados, financeiro e carteirinhas | ✅ |
 | 9 | Qualidade: testes (xUnit e Vitest), integração contínua e revisão | ✅ |
+| 10 | Evolução: segurança, desempenho, testes de integração e carteirinhas | 🔄 |
 
 O passo a passo de cada aula, as decisões tomadas e o diário do projeto estão no [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md). O que ficou para depois está no [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).

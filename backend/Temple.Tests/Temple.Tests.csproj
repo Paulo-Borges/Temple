@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Temple.Domain\Temple.Domain.csproj" />
     <ProjectReference Include="..\Temple.Application\Temple.Application.csproj" />
+    <ProjectReference Include="..\Temple.Infrastructure\Temple.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

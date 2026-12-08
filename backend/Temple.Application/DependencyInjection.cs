@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IgrejaService>();
         services.AddScoped<MembroService>();
         services.AddScoped<AutenticacaoService>();
+        services.AddScoped<PerfisAtuais>();
         services.AddScoped<UsuarioService>();
         services.AddScoped<AniversarianteService>();
         services.AddScoped<CertificadoService>();
