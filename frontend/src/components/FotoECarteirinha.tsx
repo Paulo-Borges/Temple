@@ -4,6 +4,7 @@ import type { ChangeEvent } from "react";
 import { mensagemDoErro } from "../api/erros";
 import {
   chaveDaFoto,
+  ehTipoDeFoto,
   enviarFoto,
   obterCarteirinha,
   problemaDaFoto,
@@ -12,6 +13,7 @@ import {
 } from "../api/fotos";
 import type { Guid } from "../api/tipos/comum";
 import { lerComoEnderecoDeDados } from "../navegador/arquivos";
+import { prepararFotoParaCarteirinha } from "../navegador/imagens";
 import { AcoesDoPdf } from "./AcoesDoPdf";
 
 const classeDaAcao =
@@ -123,7 +125,7 @@ type EnvioDaFotoProps = {
   temFoto: boolean;
 };
 
-// O arquivo escolhido e a prévia dele, que andam sempre juntos.
+// A foto já recortada (a que vai para a API) e a prévia dela, que andam sempre juntas.
 type FotoEscolhida = {
   arquivo: File;
   previa: string;
@@ -157,11 +159,31 @@ function EnvioDaFoto({ membroId, temFoto }: EnvioDaFotoProps) {
       return;
     }
 
-    const motivo = problemaDaFoto(arquivo);
+    // O tipo é conferido na original; o tamanho, na recortada: uma foto de 5 MB
+    // da câmera sai do recorte com uns 100 KB e passa.
+    if (!ehTipoDeFoto(arquivo)) {
+      setProblema("Escolha uma foto JPEG ou PNG.");
+      return;
+    }
+
+    let preparada: File;
+
+    try {
+      preparada = await prepararFotoParaCarteirinha(arquivo);
+    } catch {
+      // Um arquivo com nome de foto que o navegador não consegue desenhar.
+      setProblema("Não foi possível ler a imagem. Escolha outra foto.");
+      return;
+    }
+
+    const motivo = problemaDaFoto(preparada);
     setProblema(motivo);
 
     if (motivo === null) {
-      setEscolhida({ arquivo, previa: await lerComoEnderecoDeDados(arquivo) });
+      setEscolhida({
+        arquivo: preparada,
+        previa: await lerComoEnderecoDeDados(preparada),
+      });
     }
   }
 
@@ -178,7 +200,8 @@ function EnvioDaFoto({ membroId, temFoto }: EnvioDaFotoProps) {
         />
       </label>
       <p className="text-xs text-slate-500">
-        JPEG ou PNG, até 2 MB. De preferência uma foto 3 × 4, de frente.
+        JPEG ou PNG, de frente. A foto é recortada em 3 × 4 pelo centro e
+        reduzida antes do envio: confira a prévia.
       </p>
 
       {problema !== null && (

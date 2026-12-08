@@ -14,7 +14,7 @@
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B, 9.2 |
-| 10 | [Evolução](#módulo-10-evolução) | 10.1, 10.2A, 10.2B |
+| 10 | [Evolução](#módulo-10-evolução) | 10.1, 10.2A, 10.2B, 10.4 |
 | — | [Git](#git) | — |
 
 ---
@@ -1045,6 +1045,35 @@
 
 **Como testar as rotas de um app React?**
 > Com o roteador em memória (`createMemoryRouter`) e o mesmo mapa de rotas do app, começando no endereço que interessa (`initialEntries`). Com o roteador de verdade, o teste pega os porteiros, os redirecionamentos e as páginas sob demanda.
+
+### Aula 10.4: O recorte 3 × 4 e a orientação das fotos
+
+**Como redimensionar ou recortar uma imagem no navegador?**
+> Decodificando com `createImageBitmap` (ou um `<img>`), desenhando num `<canvas>` com o `drawImage` de 9 argumentos (o retângulo de origem e o de destino) e exportando com `toBlob` no formato e na qualidade desejados. O servidor recebe um arquivo pequeno e no tamanho certo, sem gastar banda nem processamento com a original.
+
+**O que é a orientação EXIF e por que ela dá problema?**
+> Uma anotação nos metadados da foto ("gire 90°") que muitos celulares usam em vez de girar os pixels. Navegadores modernos a aplicam, mas outros programas podem ignorá-la, e a foto aparece deitada. Redesenhar a imagem já girada (`createImageBitmap` com `imageOrientation: "from-image"`) produz um arquivo sem a anotação, em pé de verdade.
+
+**Por que separar o cálculo do desenho?**
+> O cálculo é lógica pura: dá para testar com muitos casos, rápido e em qualquer ambiente. O desenho depende de APIs do navegador que o ambiente de teste não tem. Separar a decisão da execução deixa a parte difícil testável e a parte de infraestrutura pequena.
+
+**Por que liberar um `ImageBitmap` com `close()`?**
+> Porque ele guarda a imagem decodificada, que ocupa largura × altura × 4 bytes (uma foto de 12 MP, uns 48 MB). O `close()` libera na hora, sem esperar o coletor de lixo; num `finally`, mesmo se o desenho falhar. É o mesmo princípio do `using` com o `IDisposable` no C#.
+
+**O que é um teste de propriedade?**
+> Em vez de "este caso dá este resultado", "todo resultado obedece a esta regra" (o recorte é sempre 3 × 4 e nunca sai da foto), conferido para entradas variadas. Bibliotecas como o fast-check geram as entradas sozinhas e encolhem o caso que falhou até o menor exemplo.
+
+**Quando trocar um módulo inteiro nos testes (`vi.mock`)?**
+> Quando ele depende de algo que o ambiente de teste não tem (APIs do navegador ausentes no jsdom, hardware, um SDK externo), ou é lento e caro demais. E só na fronteira: a lógica que pode ser testada de verdade fica fora do módulo trocado, com os testes dela.
+
+**O que é o *hoisting* do `vi.mock`?**
+> O Vitest move o `vi.mock` para o topo do arquivo, antes dos `import`, para o módulo já estar trocado quando o código testado o importar. Por isso a fábrica do `vi.mock` não pode usar variáveis do arquivo declaradas depois (para isso existe o `vi.hoisted`). O `vi.mocked` só ajusta os tipos para o TypeScript.
+
+**Onde validar o tamanho de um arquivo que é transformado antes do envio?**
+> No arquivo que vai de fato, porque a regra protege o servidor, e o servidor recebe o transformado. Validar o original recusaria arquivos que, depois da transformação, seriam aceitáveis. O tipo, ao contrário, vale conferir antes, para não gastar processamento com o que não é imagem.
+
+**O que é a análise de atribuição definitiva do TypeScript?**
+> O compilador acompanha os caminhos do código e sabe se uma variável declarada sem valor (`let x: T;`) com certeza foi preenchida antes de ser lida. Com um `return` no `catch`, ele sabe que, depois do `try`, a variável tem valor, sem precisar de `T | null` e de um teste a mais.
 
 ---
 

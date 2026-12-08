@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { prepararFotoParaCarteirinha } from "../navegador/imagens";
 import { servidor, urlDaApi } from "../testes/servidor";
 import { FotoECarteirinha, FotoNoCabecalho } from "./FotoECarteirinha";
 
@@ -17,6 +18,29 @@ const BYTES_DE_PNG = new Uint8Array([
 function pngDeTeste(nome: string): File {
   return new File([BYTES_DE_PNG], nome, { type: "image/png" });
 }
+
+// O jsdom não tem o createImageBitmap nem um <canvas> que desenhe: o recorte
+// é trocado por um falso, que devolve um JPEG pequeno com o nome trocado. O
+// cálculo do recorte tem os testes dele (imagens.test.ts), e o desenho de
+// verdade é conferido no navegador.
+vi.mock("../navegador/imagens", () => ({
+  prepararFotoParaCarteirinha: vi.fn(),
+}));
+
+const prepararFoto = vi.mocked(prepararFotoParaCarteirinha);
+
+const BYTES_DE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+
+beforeEach(() => {
+  // Zera as chamadas anotadas: cada teste conta só as suas.
+  prepararFoto.mockClear();
+  prepararFoto.mockImplementation(
+    async (arquivo) =>
+      new File([BYTES_DE_JPEG], arquivo.name.replace(/\.\w+$/, ".jpg"), {
+        type: "image/jpeg",
+      }),
+  );
+});
 
 type Opcoes = {
   membroAtivo: boolean;
@@ -129,6 +153,7 @@ describe("FotoECarteirinha", () => {
       screen.queryByRole("button", { name: "Enviar foto" }),
     ).not.toBeInTheDocument();
     expect(envios).toBe(0);
+    expect(prepararFoto).not.toHaveBeenCalled();
   });
 
   it("mostra a prévia e só envia ao confirmar", async () => {
@@ -168,14 +193,53 @@ describe("FotoECarteirinha", () => {
     // o nome do parâmetro IFormFile do backend.
     expect(tipoRecebido).toMatch(/^multipart\/form-data; boundary=/);
     expect(corpoRecebido).toContain(
-      'Content-Disposition: form-data; name="foto"; filename="ana.png"',
+      'Content-Disposition: form-data; name="foto"; filename="ana.jpg"',
     );
-    expect(corpoRecebido).toContain("Content-Type: image/png");
+    // O que vai é a foto recortada, já em JPEG.
+    expect(corpoRecebido).toContain("Content-Type: image/jpeg");
     expect(
       screen.getByRole("img", { name: "Foto de Ana Souza" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: "Prévia da foto escolhida" }),
+    ).not.toBeInTheDocument();
+  });
+
+  // A foto da câmera passa dos 2 MB, mas o que vai para a API é a recortada.
+  it("aceita uma foto grande, porque ela é reduzida antes", async () => {
+    const usuario = userEvent.setup();
+    servidor.use(semFoto());
+    renderizar(PASTOR_COM_MEMBRO_ATIVO);
+
+    await usuario.upload(
+      await screen.findByLabelText("Escolher foto"),
+      new File([new Uint8Array(5 * 1024 * 1024)], "camera.jpg", {
+        type: "image/jpeg",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("img", { name: "Prévia da foto escolhida" }),
+    ).toBeInTheDocument();
+    expect(prepararFoto).toHaveBeenCalledOnce();
+  });
+
+  it("avisa quando o navegador não consegue ler a imagem", async () => {
+    const usuario = userEvent.setup();
+    prepararFoto.mockRejectedValue(new Error("imagem quebrada"));
+    servidor.use(semFoto());
+    renderizar(PASTOR_COM_MEMBRO_ATIVO);
+
+    await usuario.upload(
+      await screen.findByLabelText("Escolher foto"),
+      pngDeTeste("quebrada.png"),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível ler a imagem. Escolha outra foto.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Enviar foto" }),
     ).not.toBeInTheDocument();
   });
 

@@ -60,10 +60,16 @@ export async function enviarFoto(membroId: Guid, arquivo: File): Promise<void> {
   await api.put(`/api/membros/${membroId}/foto`, formulario);
 }
 
-// A primeira conferência, ainda no navegador: o tipo que ele informa e o tamanho.
+// O tipo que o navegador informa (pela extensão). Conferido na foto original,
+// antes do recorte: um GIF nem chega a ser desenhado.
+export function ehTipoDeFoto(arquivo: File): boolean {
+  return TIPOS_DE_FOTO.includes(arquivo.type);
+}
+
+// A conferência da foto que vai ser enviada (a já recortada): o tipo e o tamanho.
 // Quem confere os bytes de verdade é a API. Devolve a mensagem, ou null se passou.
 export function problemaDaFoto(arquivo: File): string | null {
-  if (!TIPOS_DE_FOTO.includes(arquivo.type)) {
+  if (!ehTipoDeFoto(arquivo)) {
     return "Escolha uma foto JPEG ou PNG.";
   }
 

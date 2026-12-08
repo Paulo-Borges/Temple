@@ -15,7 +15,7 @@
 ### 4. Testes de integração da API
 - **Problema:** os testes atuais trocam o banco por dublês em memória. As consultas do EF Core (filtros de escopo, paginação, `GROUP BY` do relatório), os *controllers*, a autorização (403 e 404) e o tratamento de erros (ProblemDetails) não têm teste automático.
 - **Proposta:** um projeto `Temple.Tests.Integracao` com o `WebApplicationFactory<Program>`, que sobe a API em memória, e um SQL Server descartável (Testcontainers, num contêiner Docker) com as migrations aplicadas. Cada teste faz requisições HTTP de verdade, com tokens de perfis diferentes.
-- **Tamanho:** médio. Precisa do Docker na máquina e na CI.
+- **Tamanho:** médio. Precisa do Docker na máquina e na CI. (Na máquina de desenvolvimento, o Docker não sobe enquanto o Intel VT-x estiver desligado na BIOS; a alternativa é usar o LocalDB nos testes e, na CI, um SQL Server como serviço do GitHub Actions.)
 
 ### 5. Testes ponta a ponta (E2E)
 - **Problema:** nenhum teste abre um navegador de verdade com a API de verdade.
@@ -41,15 +41,7 @@
 - **Proposta:** responder **413** (*Payload Too Large*) com um ProblemDetails em português, tratando o erro de leitura do formulário no tratador global.
 - **Tamanho:** pequeno.
 
-### 10. Recorte e redução da foto no navegador
-- **Problema:** a carteirinha mostra a foto inteira no quadro 3 × 4 (`FitArea`): uma foto deitada, de celular, fica pequena, com sobras brancas. E fotos de câmera passam fácil dos 2 MB.
-- **Proposta:** recortar em 3 × 4 e reduzir no navegador, com um `<canvas>`, antes de enviar: a pessoa ajusta o enquadramento, e a foto sai com poucas centenas de KB.
-- **Tamanho:** médio.
-
-### 11. A orientação das fotos de celular
-- **Problema:** muitas câmeras gravam a foto "deitada" e anotam a rotação nos metadados EXIF. Falta conferir se a carteirinha (QuestPDF) e a tela respeitam essa anotação; se não respeitarem, a foto sai virada.
-- **Proposta:** testar com fotos de celulares diferentes; se for preciso, girar a foto conforme o EXIF no envio (no navegador, junto com o item 10, ou na API).
-- **Tamanho:** pequeno para conferir; pequeno a médio para corrigir.
+✅ **Os itens 10 e 11 foram feitos na aula 10.4** (Módulo 10): o navegador recorta a foto em 3 × 4 pelo centro, reduz para 600 × 800 e envia um JPEG, redesenhado já em pé (o `createImageBitmap` aplica a rotação do EXIF, e o JPEG novo sai sem a anotação). O item 9 continua aberto: com o recorte, só quem chama a API direto chega ao 400 em inglês.
 
 ### 12. Carteirinhas em lote
 - **Proposta:** uma folha A4 com até 10 carteirinhas para recortar, emitida para os membros escolhidos de uma igreja (por exemplo, todos os batizados com foto), em vez de uma por vez.
