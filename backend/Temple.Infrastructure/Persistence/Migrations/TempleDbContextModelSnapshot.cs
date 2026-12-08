@@ -349,6 +349,37 @@ namespace Temple.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Temple.Domain.Entities.FotoDoMembro", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTimeOffset>("EnviadaEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Formato")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("MembroId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MembroId")
+                        .IsUnique();
+
+                    b.ToTable("FotosDosMembros", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FotosDosMembros_Formato", "[Formato] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_FotosDosMembros_Tamanho", "DATALENGTH([Conteudo]) BETWEEN 1 AND 2097152");
+                        });
+                });
+
             modelBuilder.Entity("Temple.Domain.Entities.HistoricoCargo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -813,6 +844,15 @@ namespace Temple.Infrastructure.Persistence.Migrations
                     b.HasOne("Temple.Domain.Entities.Igreja", null)
                         .WithMany()
                         .HasForeignKey("IgrejaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Temple.Domain.Entities.FotoDoMembro", b =>
+                {
+                    b.HasOne("Temple.Domain.Entities.Membro", null)
+                        .WithMany()
+                        .HasForeignKey("MembroId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

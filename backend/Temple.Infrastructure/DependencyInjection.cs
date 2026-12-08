@@ -4,14 +4,17 @@ using QuestPDF.Infrastructure;
 using Temple.Application.Apresentacoes;
 using Temple.Application.Autenticacao;
 using Temple.Application.Batismos; 
+using Temple.Application.Carteirinhas;
 using Temple.Application.Certificados;  
 using Temple.Application.Comprovantes;
 using Temple.Application.Comum.Persistencia;
 using Temple.Application.Fechamentos;
+using Temple.Application.Fotos;
 using Temple.Application.Igrejas;
 using Temple.Application.Lancamentos;
 using Temple.Application.Membros;
 using Temple.Application.RelatoriosFinanceiros;
+using Temple.Infrastructure.Carteirinhas;
 using Temple.Infrastructure.Certificados;
 using Temple.Infrastructure.Comprovantes;
 using Temple.Infrastructure.Identidade;
@@ -77,10 +80,13 @@ public static class DependencyInjection
         services.AddScoped<ILancamentoRepository, LancamentoRepository>(); 
         services.AddScoped<IRelatorioFinanceiroRepository, RelatorioFinanceiroRepository>();
         services.AddScoped<IFechamentoRepository, FechamentoRepository>();
+        services.AddScoped<IFotoRepository, FotoRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         QuestPDF.Settings.License = LicenseType.Community;                    
         services.AddSingleton<IGeradorDeCertificadoPdf, GeradorDeCertificadoPdf>();
         services.AddSingleton<IGeradorDeReciboPdf, GeradorDeReciboPdf>();
+        services.AddSingleton<IGeradorDeCarteirinhaPdf, GeradorDeCarteirinhaPdf>();
+        services.AddSingleton<IConferidorDeImagem, ConferidorDeImagem>();
 
         return services;
     }

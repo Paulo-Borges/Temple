@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Temple.Application.Aniversariantes;
 using Temple.Application.Apresentacoes;  
 using Temple.Application.Batismos;        
+using Temple.Application.Carteirinhas;
 using Temple.Application.Certificados;
 using Temple.Application.Fechamentos;
 using Temple.Application.Comprovantes;
+using Temple.Application.Fotos;
 using Temple.Application.Comum.Acesso;
 using Temple.Application.Igrejas;
 using Temple.Application.Lancamentos;
@@ -37,6 +39,8 @@ public static class DependencyInjection
         services.AddScoped<RelatorioFinanceiroService>();   
         services.AddScoped<FechamentoService>();
         services.AddScoped<ComprovanteService>();
+        services.AddScoped<FotoService>();
+        services.AddScoped<CarteirinhaService>();
         services.AddSingleton(TimeProvider.System);
 
         return services;

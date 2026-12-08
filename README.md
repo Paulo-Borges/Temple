@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir) e o **fechamento do mês** (com a confirmação, o histórico e a reabertura). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando. Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir) e o **fechamento do mês** (com a confirmação, o histórico e a reabertura). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando. Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -76,6 +76,12 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
   - a emissão e a 2ª via respeitam o [escopo de acesso](#-funcionalidades): pelo membro, na promoção e no batismo; pela igreja da apresentação, na apresentação de criança.
 - As respostas de batismo, de apresentação e do histórico de cargos trazem o `numeroDoCertificado` (`null` enquanto não houver certificado), e o CORS expõe o cabeçalho `Content-Disposition`, de onde a tela tira o nome do arquivo.
 - O PDF é baixado com o nome `certificado-000001.pdf`.
+
+**Foto e carteirinha**
+- Cada membro tem **uma foto**, guardada no banco: só **JPEG ou PNG** e até **2 MB**. O formato é conferido pelos primeiros bytes do arquivo (e não pelo nome nem pelo tipo que o navegador informa), e a imagem é decodificada no envio, então um arquivo corrompido é recusado (**422**) antes de ser guardado.
+- Enviar de novo **substitui** a foto anterior. Membro desativado não recebe foto nova, mas a que existe continua guardada.
+- A **carteirinha** é um PDF no tamanho de cartão de crédito (85,6 × 54 mm), só com a frente: o nome da igreja, a foto, o nome, o cargo eclesiástico e a data de batismo. Ela é gerada na hora, sem número nem registro de emissão, e baixada com o nome `carteirinha-000012.pdf` (a matrícula).
+- Só sai para membro **ativo**, **batizado** e **com foto**; nos outros casos, a API responde **422** com o que falta. A foto e a carteirinha respeitam o [escopo de acesso](#-funcionalidades).
 
 **Financeiro**
 - Quatro tipos de **lançamento**, cada um com a sua rota:
@@ -249,10 +255,11 @@ Temple/
 │   ├── Temple.Application/          # Igrejas, Membros, Aniversariantes, Batismos,
 │   │                                #   Apresentacoes, Certificados, Lancamentos,
 │   │                                #   RelatoriosFinanceiros, Fechamentos, Comprovantes,
+│   │                                #   Fotos, Carteirinhas,
 │   │                                #   Usuarios, Autenticacao, Comum
 │   ├── Temple.Infrastructure/       # Persistence (DbContext, Configurations,
 │   │                                #   Migrations, Repositorios, Seed), Identidade,
-│   │                                #   Certificados e Comprovantes (PDF)
+│   │                                #   Certificados, Comprovantes e Carteirinhas (PDF)
 │   ├── Temple.Api/                  # Controllers, Autorizacao, Configuracao, Tratamento,
 │   │                                #   Program.cs, Temple.Api.http
 │   └── Temple.Tests/                # xUnit v3: Dominio, Aplicacao, Dubles (dublês
@@ -341,6 +348,13 @@ Todas as rotas de emissão registram a emissão e devolvem o PDF (`application/p
 | `POST` | `/api/membros/{membroId}/batismo/certificado` | Emite o certificado de batismo do membro | Pastor, Secretário |
 | `POST` | `/api/apresentacoes/{apresentacaoId}/certificado` | Emite o certificado de apresentação de criança | Pastor, Secretário |
 | `GET` | `/api/certificados/{numero}` | 2ª via de qualquer certificado: o mesmo PDF, com o mesmo número e a mesma data de emissão | Pastor, Secretário |
+
+### Foto e carteirinha
+| Método | Rota | Descrição | Permissão |
+|---|---|---|---|
+| `PUT` | `/api/membros/{membroId}/foto` | Envia ou troca a foto do membro (`multipart/form-data`, campo `foto`; JPEG ou PNG, até 2 MB) | Pastor, Secretário |
+| `GET` | `/api/membros/{membroId}/foto` | A foto do membro (`image/jpeg` ou `image/png`), ou 404 se não houver | Quem vê membros |
+| `GET` | `/api/membros/{membroId}/carteirinha` | A carteirinha em PDF (`application/pdf`), gerada na hora | Pastor, Secretário |
 
 ### Financeiro
 As rotas de criação respondem **201** com o lançamento e o cabeçalho `Location`. Cada lançamento traz o `nomeDoMembro` (no dízimo e na oferta identificada), buscado numa consulta só para a página inteira.
@@ -503,7 +517,7 @@ Os testes ficam ao lado dos arquivos testados (`formatos.ts` e `formatos.test.ts
 | 5B | Financeiro: dízimos, ofertas, despesas, relatórios, fechamento mensal e recibo de dízimo | ✅ |
 | 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | ✅ |
 | 7 | Integração front + API: Axios, TanStack Query, login, rotas protegidas e formulários | ✅ |
-| 8 | Funcionalidades finais: aniversariantes, certificados e financeiro na tela | ✅ |
+| 8 | Funcionalidades finais: aniversariantes, certificados, financeiro e carteirinhas | 🔄 |
 | 9 | Qualidade: testes (xUnit ✅ e Vitest ✅) e revisão | 🔄 |
 
 O passo a passo de cada aula, as decisões tomadas e o diário do projeto estão no [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md).

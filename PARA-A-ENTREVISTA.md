@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B |
 | — | [Git](#git) | — |
 
@@ -696,6 +696,62 @@
 
 **Reabrir apagando o fechamento ou guardando a reabertura?**
 > Guardando: o fechamento reaberto continua no histórico, com quem reabriu, quando e por quê, e fechar de novo gera um registro novo. É uma trilha de auditoria; no financeiro, nada some sem rastro.
+
+### Aula 8.5A: Carteirinhas no backend (a foto e o PDF)
+
+**Como validar com segurança um arquivo enviado pelo usuário?**
+> Pelo conteúdo, nunca pelo nome nem pelo `Content-Type`, que o cliente escreve como quiser: conferir os bytes mágicos (o JPEG começa com `FF D8 FF`, o PNG com `89 50 4E 47`) e, melhor ainda, decodificar o arquivo com uma biblioteca. Além disso: limitar o tamanho antes de ler o corpo inteiro, guardar com um nome gerado pelo sistema (nunca o enviado, por causa de *path traversal*) e servir com o tipo que o sistema identificou.
+
+**Por que conferir os bytes mágicos não basta?**
+> Porque eles provam só o começo do arquivo. Um arquivo com `FF D8 FF` e lixo depois passa na conferência e quebra quem tenta desenhá-lo. No Temple, isso derrubava a carteirinha com 500; a correção foi decodificar a imagem no envio, com a mesma biblioteca que gera o PDF.
+
+**Guardar imagens no banco ou em disco/blob storage?**
+> No banco: a transação e o backup vão juntos com os dados, e a publicação é simples; o custo é o banco crescer e cada leitura passar por ele. Em disco ou num *blob storage* (Azure Blob, S3): escala melhor e serve por CDN; o custo é cuidar de duas coisas (arquivo e registro) e da consistência entre elas. Para poucas fotos pequenas, o banco é razoável; para muitos arquivos grandes, *blob storage*.
+
+**Por que uma tabela separada para um dado grande?**
+> Para as consultas comuns não arrastarem os bytes. Uma entidade com a imagem embutida é carregada inteira sempre que o EF materializa o objeto completo; numa tabela própria, a foto só é lida quando alguém pede a foto.
+
+**Por que repetir no banco uma regra que já está no domínio?**
+> O banco é a última barreira: um script, uma importação, outro sistema ou um bug podem gravar sem passar pelo domínio. A *CHECK constraint* (`DATALENGTH` até 2 MB, o formato entre os valores do enum) e o índice único ("uma foto por membro") valem para qualquer caminho, inclusive duas requisições simultâneas.
+
+**Onde fica uma regra que envolve várias entidades?**
+> Num serviço de aplicação (ou num *domain service*), que enxerga todas. A entidade cuida das próprias invariantes (a foto confere o próprio formato); a regra "a carteirinha exige batismo e foto" fica no caso de uso que emite a carteirinha.
+
+**404 ou 422?**
+> 404 quando o recurso pedido não existe, ou não é visível para quem pede. 422 quando o recurso existe e o pedido é entendido, mas uma regra de negócio impede a operação. "O membro não existe" é 404; "o membro existe, mas não é batizado" é 422.
+
+**Como evitar gravar dados pela metade quando algo falha no meio?**
+> Com o Unit of Work: as mudanças ficam no contexto até o `SaveChanges`, que grava tudo numa transação. Fazendo todas as validações antes dessa chamada, uma falha não deixa nada gravado. Quando a operação envolve sistemas diferentes (banco e arquivo, banco e fila), entram padrões como o *outbox*.
+
+**Quando usar `AsNoTracking`, e quando não?**
+> Nas leituras que só devolvem dados (listas, relatórios), porque é mais rápido e gasta menos memória. Sem ele quando a entidade lida vai ser alterada e salva: é o *change tracker* que detecta a mudança e gera o `UPDATE`. Com `AsNoTracking`, a alteração seria ignorada em silêncio.
+
+**Como escolher o tempo de vida de um serviço (Transient, Scoped, Singleton)?**
+> Singleton para o que não tem estado (os geradores de PDF) ou tem estado compartilhado e seguro entre threads; Scoped para um por requisição (o `DbContext` e tudo que depende dele); Transient para objetos leves com estado próprio. O erro clássico é um Singleton depender de um Scoped (a "dependência cativa"), que a validação do ASP.NET Core em Development pega ao subir.
+
+**Por que capturar uma exceção específica, e não `Exception`?**
+> Para tratar só o caso esperado (a imagem que não decodifica, `DocumentComposeException`) e deixar os inesperados (falta de memória, um bug) chegarem ao tratador global, que registra e responde 500. Capturar tudo transforma um defeito numa resposta "normal", e ele some.
+
+**Como receber um arquivo numa API ASP.NET Core?**
+> Com `multipart/form-data` e um parâmetro `IFormFile`, que o `[ApiController]` lê do formulário. Arquivo pequeno vai para a memória; arquivo grande é processado em fluxo. Sempre com limite (`[RequestSizeLimit]`, `[RequestFormLimits]`) e validação pelo conteúdo.
+
+**Por que limitar o tamanho na borda, se a regra de negócio já limita?**
+> Porque a regra de negócio só roda depois de o corpo inteiro ser lido. O limite na rota recusa logo no começo, sem gastar memória e banda com um envio abusivo: uma proteção básica contra negação de serviço.
+
+**Qual é a diferença entre `inline` e `attachment` no `Content-Disposition`?**
+> O `attachment` pede ao navegador para baixar o arquivo, com o `filename` sugerido. Sem o cabeçalho, ou com `inline`, o navegador tenta mostrar (a imagem na página, o PDF no visualizador). No ASP.NET Core, o `File(bytes, tipo)` sem nome não manda o `attachment`; o `File(bytes, tipo, nome)` manda.
+
+**`PUT` ou `POST` para enviar a foto do membro?**
+> `PUT`, porque o recurso é um só ("a foto do membro") e repetir o envio deixa o mesmo estado final: é idempotente. O `POST` cria um item novo a cada chamada, como cada certificado emitido. Pela mesma lógica, a carteirinha, que não grava nada, é um `GET`.
+
+**Spy, stub ou fake: qual usar?**
+> Stub para controlar uma resposta (o conferidor dizendo "não consigo ler"); spy para verificar o que foi enviado a uma dependência (os dados que foram para o gerador do PDF); fake para um comportamento real simplificado (o repositório com uma lista). Um mesmo teste costuma combinar os três.
+
+**O que fazer quando o teste falha por causa do cenário, e não do código?**
+> Corrigir o cenário, sem afrouxar a regra. Na referência, a secretária dos testes não estava ligada a um membro, e o escopo real recusou: o código estava certo. Um teste sociável que falha assim está documentando uma regra que o autor do teste esqueceu.
+
+**Como testar algo que depende de uma biblioteca externa (PDF, decodificador de imagem)?**
+> Em duas camadas: o serviço com um dublê da interface (rápido e determinístico) e a implementação real à parte, com arquivos de verdade, num teste de integração ou contra a API rodando.
 
 ---
 

@@ -15,6 +15,7 @@ public sealed class TempleDbContext(DbContextOptions<TempleDbContext> options)
     public DbSet<CertificadoEmitido> CertificadosEmitidos => Set<CertificadoEmitido>();
 
     public DbSet<Batismo> Batismos => Set<Batismo>();
+    public DbSet<FotoDoMembro> FotosDosMembros => Set<FotoDoMembro>();
     public DbSet<ApresentacaoCrianca> ApresentacoesCriancas => Set<ApresentacaoCrianca>();
 
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
