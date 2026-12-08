@@ -13,7 +13,7 @@
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B |
-| 9 | [Qualidade](#módulo-9-qualidade) | 9.1A |
+| 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B |
 | — | [Git](#git) | — |
 
 ---
@@ -765,6 +765,71 @@
 
 **Como saber se os testes realmente protegem uma regra?**
 > Com um teste de mutação: quebrar a regra de propósito (trocar um `<` por `>`) e ver os testes falharem. Um teste que não falha nem com a regra quebrada não protege nada. Ferramentas como o Stryker.NET automatizam isso; a cobertura de linhas sozinha não garante.
+
+### Aula 9.1B: Testes no frontend com Vitest
+
+**Por que o Vitest num projeto Vite, e não o Jest?**
+> O Vitest usa o pipeline do próprio Vite: TypeScript, JSX, ESM e `import.meta.env` funcionam sem configuração, enquanto o Jest pede `ts-jest` ou Babel e sofre com ESM. A API é compatível com a do Jest (`describe`, `it`, `expect`, e `vi` no lugar de `jest`), e o modo *watch* reaproveita o grafo de módulos do Vite.
+
+**Qual é a diferença entre `toBe` e `toEqual`?**
+> O `toBe` compara com `Object.is`: valores primitivos e a mesma referência. O `toEqual` compara o conteúdo, recursivamente: objetos e arrays. O `toStrictEqual` confere também as propriedades `undefined` e a classe. Usar `toBe` num objeto criado pela função falha mesmo com o conteúdo igual.
+
+**Como testar um código que usa a data de hoje no JavaScript?**
+> Com os *fake timers*: `vi.useFakeTimers()` e `vi.setSystemTime(...)` trocam o `Date` e os timers por versões controladas, e o `vi.useRealTimers()` no `afterEach` devolve o relógio real. É o papel do `FakeTimeProvider` do .NET, só que trocando o global em vez de injetar.
+
+**O que é o jsdom e qual é a limitação dele?**
+> Uma implementação do DOM e de várias APIs do navegador em JavaScript, rodando no Node. Não tem layout nem CSS de verdade (tamanhos, posições, `first-letter:uppercase`), nem `window.print()`. Ele aplica, porém, regras do navegador como o CORS. Para o que depende de layout, há os testes em navegador real (modo browser do Vitest, Playwright).
+
+**Onde ficam os arquivos de teste no front?**
+> O mais comum no ecossistema Vite/Jest é ao lado do arquivo testado (`formatos.ts` e `formatos.test.ts`): quem abre o arquivo vê que ele tem teste, e uma mudança de pasta leva os dois juntos. A preparação comum e os auxiliares ficam numa pasta própria (`src/testes/`).
+
+**Por que testar os esquemas de validação separados dos formulários?**
+> Porque são funções puras: rodam em milissegundos, sem DOM, e cada regra vira uma linha de tabela. O teste do formulário fica só para a ligação (a mensagem aparece embaixo do campo, o envio é barrado), sem repetir todas as regras.
+
+**`parse` ou `safeParse`?**
+> O `parse` lança um `ZodError` com dados inválidos e devolve os dados transformados com dados válidos. O `safeParse` nunca lança: devolve uma união `{ success: true, data }` ou `{ success: false, error }`, que o `if (resultado.success)` estreita. Para dados de fora (localStorage, `state` da navegação), o `safeParse`.
+
+**Para que serve o `as const` numa tabela de testes?**
+> Para travar cada linha no tipo mais estreito: `"Diacono"` em vez de `string`, tuplas `readonly` em vez de arrays. Assim a tabela passa pelo compilador como argumento de uma função que exige um tipo literal (`TipoCargo`), e o teste também é conferido pelos tipos.
+
+**Qual é a filosofia da Testing Library?**
+> Testar como a pessoa usa: procurar pelo que aparece na tela (papel, rótulo, texto) e agir como ela age (clicar, digitar), sem olhar estado interno nem detalhes de implementação. O teste sobrevive a refatorações, ao contrário do *shallow rendering* do antigo Enzyme.
+
+**Por que preferir `getByRole`?**
+> Porque é como as tecnologias assistivas encontram os elementos: pelo papel (`button`, `navigation`) e pelo nome acessível (texto, `aria-label`). Um teste com `getByRole` só passa se o elemento for de fato acessível, então ele cobra a acessibilidade de graça. O `getByTestId` é o último recurso.
+
+**Qual é a diferença entre `getBy`, `queryBy` e `findBy`?**
+> O `getBy` lança um erro se não encontrar, para o que deve estar na tela agora. O `queryBy` devolve `null`, para afirmar a ausência. O `findBy` devolve uma `Promise` e tenta de novo até um tempo limite, para o que aparece depois de algo assíncrono (resposta da API, validação).
+
+**`fireEvent` ou `userEvent`?**
+> O `fireEvent` dispara um evento DOM isolado. O `userEvent` simula a interação completa (foco, teclado, ponteiro, na ordem do navegador) e respeita o `disabled` e o `readonly`. É o recomendado; toda ação dele é assíncrona e precisa de `await`.
+
+**O que é uma função espiã (`vi.fn()`) e quando usar?**
+> Uma função falsa que registra as chamadas e os argumentos (`toHaveBeenCalledWith`, `toHaveBeenNthCalledWith`, `not.toHaveBeenCalled`). Serve para testar contratos de callback, como o `aoMudar` de um componente controlado. Use na fronteira do componente (as props), não para trocar módulos internos sem necessidade.
+
+**Como testar um componente controlado?**
+> O teste faz o papel do pai: passa o valor pelas props, espiona o callback com `vi.fn()` e usa o `rerender` para simular o pai atualizando o valor. Assim ele confere as duas metades do contrato: o componente avisa a mudança e mostra o que recebe.
+
+**Como simular a API nos testes do front?**
+> Com o MSW, que intercepta na camada de rede: o cliente HTTP, os interceptores e o tratamento de erro rodam como na produção, e só a resposta é falsa. O `vi.mock` no módulo da API é mais simples, mas deixa de fora justamente essas partes. As mesmas rotas falsas servem no navegador, durante o desenvolvimento.
+
+**Por que o MSW deve falhar com uma chamada não prevista?**
+> Para que um componente que passou a chamar uma rota nova não passe despercebido nem vá para a rede de verdade. No MSW 3, `server.listen({ onUnhandledFrame: "error" })` (no MSW 2, `onUnhandledRequest`). É o mesmo princípio de falhar alto dos dublês do backend.
+
+**Por que o jsdom bloqueou as respostas do MSW, e como resolver?**
+> Porque o jsdom aplica o CORS: a página de teste fica em `http://localhost:3000`, a API em outra origem, e as respostas falsas não trazem o `Access-Control-Allow-Origin`. O Axios vê "Network Error". A saída limpa é pôr a página do teste no endereço da API (`environmentOptions.jsdom.url`), e aí não existe CORS.
+
+**Como testar o estado de carregamento de uma tela?**
+> Segurando a resposta com uma `Promise` que o teste resolve quando quer: a rota falsa espera a `Promise`, o teste confere a tela no meio (botão desligado, "Entrando…") e então libera. É determinístico, ao contrário de um `delay` de tempo, que deixa o teste lento e instável.
+
+**Como testar um componente que depende de Router, React Query e Context?**
+> Com uma função auxiliar que renderiza a tela com os provedores de verdade: um `QueryClient` novo por teste (`retry: false`), um `createMemoryRouter` com as rotas mínimas (as de destino podem ser falsas) e o provedor de autenticação. O teste confere para onde a navegação levou e o que ficou guardado.
+
+**Por que limpar entre os testes (`cleanup`, `resetHandlers`, `localStorage.clear`)?**
+> Porque, no Vitest, os testes de um arquivo dividem o mesmo ambiente: a tela renderizada, as rotas acrescentadas ao MSW e o `localStorage` do jsdom continuariam lá para o teste seguinte. Sem `globals: true`, nem o `cleanup` da Testing Library roda sozinho.
+
+**Teste de unidade, de integração ou ponta a ponta?**
+> Unidade: funções e esquemas. Integração: uma tela com o estado, o cliente HTTP e o roteador juntos, só com a API falsa. Ponta a ponta: navegador e API reais (Playwright, Cypress). O "troféu de testes" (Kent C. Dodds) põe o maior peso na integração, pela relação entre confiança e custo.
 
 ---
 
