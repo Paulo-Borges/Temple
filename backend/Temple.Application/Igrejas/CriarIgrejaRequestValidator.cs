@@ -5,7 +5,7 @@ namespace Temple.Application.Igrejas;
 
 public sealed class CriarIgrejaRequestValidator : AbstractValidator<CriarIgrejaRequest>
 {
-    public CriarIgrejaRequestValidator()
+    public CriarIgrejaRequestValidator(TimeProvider timeProvider)
     {
         RuleLevelCascadeMode = CascadeMode.Stop;
 
@@ -19,7 +19,7 @@ public sealed class CriarIgrejaRequestValidator : AbstractValidator<CriarIgrejaR
         RuleFor(request => request.Telefone).TelefoneDaIgreja();
 
         RuleFor(request => request.DataFundacao)
-            .LessThanOrEqualTo(_ => DateOnly.FromDateTime(DateTime.Today))
+            .LessThanOrEqualTo(_ => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
             .WithMessage("'{PropertyName}' não pode estar no futuro.");
 
         RuleFor(request => request.Endereco)

@@ -49,6 +49,8 @@ public static class DadosDeDesenvolvimento
             telefone: "1130000000",
             dataFundacao: new DateOnly(1990, 1, 1),
             ativa: true,
-            endereco: endereco);
+            endereco: endereco,
+            // O seed roda fora da injeção de dependências: lê o relógio do sistema direto.
+            hoje: DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime));
     }
 }

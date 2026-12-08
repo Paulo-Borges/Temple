@@ -50,7 +50,7 @@ public sealed class Igreja
 
     // construtor privado da igreja
 
-        private Igreja(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa, Endereco endereco)
+        private Igreja(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa, Endereco endereco, DateOnly hoje)
     {
 
         ArgumentNullException.ThrowIfNull(endereco);
@@ -59,32 +59,34 @@ public sealed class Igreja
         Nome = ValidarNome(nome);
         Cnpj = ValidarCnpj(cnpj);
         Telefone = ValidarTelefone(telefone);
-        DataFundacao = ValidarDataFundacao(dataFundacao);
+        DataFundacao = ValidarDataFundacao(dataFundacao, hoje);
         Ativa = ativa;
         Endereco = endereco;
     }
 
 
     // método estático para criar matriz
-    public static Igreja CriarMatriz(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa,  Endereco endereco)
+       // método estático para criar matriz
+    // hoje: a data de referência para "não pode estar no futuro" (quem chama lê o relógio).
+    public static Igreja CriarMatriz(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa,  Endereco endereco, DateOnly hoje)
     {
-        return new Igreja(nome, cnpj, telefone, dataFundacao, ativa, endereco);
+        return new Igreja(nome, cnpj, telefone, dataFundacao, ativa, endereco, hoje);
     }
 
     // método para criar filial
-    public Igreja CriarFilial(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa,  Endereco endereco)
+    public Igreja CriarFilial(string nome, string cnpj, string telefone, DateOnly dataFundacao, bool ativa,  Endereco endereco, DateOnly hoje)
     {
          if (!EhMatriz)
         {
             throw new DomainException("Uma filial não pode ter filiais.");
         }
 
-                if (ativa && !Ativa)
+            if (ativa && !Ativa)
         {
             throw new DomainException("Não é possível criar uma filial ativa em uma matriz desativada.");
         }
 
-        Igreja filial = new(nome, cnpj, telefone, dataFundacao, ativa, endereco)
+            Igreja filial = new(nome, cnpj, telefone, dataFundacao, ativa, endereco, hoje)
         {
             IgrejaMatrizId = Id,
             IgrejaMatriz = this
@@ -220,10 +222,8 @@ public sealed class Igreja
         return semMascara;
     }
 
-    private static DateOnly ValidarDataFundacao(DateOnly dataFundacao)
+    private static DateOnly ValidarDataFundacao(DateOnly dataFundacao, DateOnly hoje)
     {
-        DateOnly hoje = DateOnly.FromDateTime(DateTime.Today);
-
         if (dataFundacao > hoje)
         {
             throw new DomainException("A data de fundação não pode estar no futuro.");

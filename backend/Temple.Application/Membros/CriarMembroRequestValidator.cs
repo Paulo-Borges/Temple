@@ -5,14 +5,14 @@ namespace Temple.Application.Membros;
 
 public sealed class CriarMembroRequestValidator : AbstractValidator<CriarMembroRequest>
 {
-    public CriarMembroRequestValidator()
+        public CriarMembroRequestValidator(TimeProvider timeProvider)
     {
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(request => request.Nome).NomeDoMembro();
 
         RuleFor(request => request.DataNascimento)
-            .LessThanOrEqualTo(_ => DateOnly.FromDateTime(DateTime.Today))
+            .LessThanOrEqualTo(_ => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
             .WithMessage("'{PropertyName}' não pode estar no futuro.");
 
         RuleFor(request => request.Endereco)

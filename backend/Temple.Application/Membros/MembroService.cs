@@ -35,7 +35,7 @@ public sealed class MembroService(
         {
             throw new NaoEncontradoException($"Igreja '{request.IgrejaId}' não encontrada.");
         }
-        Membro membro = request.ParaMembro(igreja);
+        Membro membro = request.ParaMembro(igreja, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
 
         membroRepository.Adicionar(membro);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken);

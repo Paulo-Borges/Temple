@@ -44,7 +44,7 @@ public sealed class Membro
 
 
 
-    public Membro(string nome, DateOnly dataNascimento, Endereco endereco, Igreja igreja, TipoCargo cargoAtual, GrupoMembro? grupo )
+    public Membro(string nome, DateOnly dataNascimento, Endereco endereco, Igreja igreja, TipoCargo cargoAtual, GrupoMembro? grupo, DateOnly hoje )
     {
         ArgumentNullException.ThrowIfNull(endereco);
         ArgumentNullException.ThrowIfNull(igreja);
@@ -57,7 +57,7 @@ public sealed class Membro
         
         Id = Guid.NewGuid();
         Nome = ValidarNome(nome);
-        DataNascimento = ValidarDataNascimento(dataNascimento);
+                DataNascimento = ValidarDataNascimento(dataNascimento, hoje);
         Endereco = endereco;
         IgrejaId = igreja.Id;
         // Igreja = igreja;
@@ -210,10 +210,8 @@ public sealed class Membro
     }
 
 
-    private static DateOnly ValidarDataNascimento(DateOnly dataNascimento)
+       private static DateOnly ValidarDataNascimento(DateOnly dataNascimento, DateOnly hoje)
     {
-        DateOnly hoje = DateOnly.FromDateTime(DateTime.Today);
-
         if (dataNascimento > hoje)
         {
             throw new DomainException("A data de nascimento não pode estar no futuro.");

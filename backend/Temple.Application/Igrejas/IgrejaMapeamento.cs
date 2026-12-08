@@ -19,7 +19,7 @@ public static class IgrejaMapeamento
             igreja.Endereco.ParaDto());
     }
 
-    public static Igreja ParaMatriz(this CriarIgrejaRequest request)
+      public static Igreja ParaMatriz(this CriarIgrejaRequest request, DateOnly hoje)
     {
         return Igreja.CriarMatriz(
             request.Nome,
@@ -27,10 +27,11 @@ public static class IgrejaMapeamento
             request.Telefone,
             request.DataFundacao,
             request.Ativa,
-            request.Endereco.ParaEndereco());
+            request.Endereco.ParaEndereco(),
+            hoje);
     }
 
-    public static Igreja ParaFilialDe(this CriarIgrejaRequest request, Igreja matriz)
+    public static Igreja ParaFilialDe(this CriarIgrejaRequest request, Igreja matriz, DateOnly hoje)
     {
         ArgumentNullException.ThrowIfNull(matriz);
 
@@ -40,6 +41,7 @@ public static class IgrejaMapeamento
             request.Telefone,
             request.DataFundacao,
             request.Ativa,
-            request.Endereco.ParaEndereco());
+            request.Endereco.ParaEndereco(),
+            hoje);
     }
 }

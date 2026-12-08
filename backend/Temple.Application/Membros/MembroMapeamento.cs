@@ -34,7 +34,7 @@ public static class MembroMapeamento
             numeroDoCertificado);
     }
 
-    public static Membro ParaMembro(this CriarMembroRequest request, Igreja igreja)
+       public static Membro ParaMembro(this CriarMembroRequest request, Igreja igreja, DateOnly hoje)
     {
         ArgumentNullException.ThrowIfNull(igreja);
 
@@ -44,6 +44,7 @@ public static class MembroMapeamento
             request.Endereco.ParaEndereco(),
             igreja,
             request.CargoAtual,
-            request.Grupo);
+            request.Grupo,
+            hoje);
     }
 }

@@ -13,6 +13,7 @@
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B |
+| 9 | [Qualidade](#módulo-9-qualidade) | 9.1A |
 | — | [Git](#git) | — |
 
 ---
@@ -695,6 +696,75 @@
 
 **Reabrir apagando o fechamento ou guardando a reabertura?**
 > Guardando: o fechamento reaberto continua no histórico, com quem reabriu, quando e por quê, e fechar de novo gera um registro novo. É uma trilha de auditoria; no financeiro, nada some sem rastro.
+
+---
+
+## Módulo 9: Qualidade
+
+### Aula 9.1A: Testes no backend com xUnit
+
+**Como você testa um código que depende da data de hoje?**
+> Tirando o relógio de dentro do código. Na Application, o `TimeProvider` chega pela injeção de dependências, e nos testes entra o `FakeTimeProvider`. Nas entidades, que não têm injeção, o "hoje" ou o "agora" entra por parâmetro. `DateTime.Now` espalhado pelo código deixa os testes instáveis: passam hoje e falham amanhã.
+
+**O que é uma dependência escondida?**
+> Algo de que o código depende sem que isso apareça na assinatura: o relógio, uma variável global, um `static` com estado, um arquivo lido direto. Ela deixa o código difícil de testar e de entender. Trazê-la para o construtor ou para os parâmetros torna o contrato honesto.
+
+**Qual é a diferença entre `GetUtcNow()` e `GetLocalNow()`?**
+> O primeiro é o instante em UTC, para gravar e comparar momentos. O segundo é o mesmo instante no fuso local, para as regras de calendário ("hoje", "este mês"). Misturar os dois gera os bugs da meia-noite.
+
+**Qual é a diferença entre `[Fact]` e `[Theory]`?**
+> O `[Fact]` é um teste sem parâmetros, que deve ser sempre verdade. O `[Theory]` é parametrizado: recebe dados pelo `[InlineData]` (ou `[MemberData]`/`[ClassData]`) e roda uma vez para cada conjunto, com cada execução separada no relatório.
+
+**O que é o padrão AAA?**
+> Arrange, Act, Assert: monta o cenário, executa **uma** ação e confere o resultado. Um teste com várias ações intercaladas com asserts testa várias coisas e, quando falha, não diz qual quebrou.
+
+**Como o xUnit isola os testes?**
+> Criando uma instância nova da classe de testes para cada teste. Por isso não há `[SetUp]`: o construtor faz esse papel, e o `IDisposable` (ou `IAsyncLifetime`) faz o do `[TearDown]`. Um teste nunca vê os campos alterados por outro.
+
+**O que mudou do xUnit 2 para o v3?**
+> O projeto de testes virou um executável (`OutputType Exe`) que roda no próprio processo, sobre o Microsoft.Testing.Platform, sem depender do VSTest. No SDK do .NET 10, o `global.json` precisa de `"test": { "runner": "Microsoft.Testing.Platform" }` para o `dotnet test` aceitar. O v3 traz também o `TestContext.Current`, com o `CancellationToken` do teste.
+
+**Onde ficam os dados de teste repetidos?**
+> Numa classe de fábricas: o padrão **Object Mother** (ou o **Test Data Builder**, quando é preciso variar muitos campos). Ela devolve um objeto novo a cada chamada, para os testes não dividirem estado, e cada teste muda só o que importa para ele.
+
+**O que vale testar numa entidade de domínio?**
+> As regras e os limites: o dia exato do aniversário, o 29/02, a data igual a hoje, o texto em branco. E que uma operação recusada **não altera o estado**. Getters e setters triviais não valem o teste.
+
+**Como testar um tipo `internal`?**
+> Com o `InternalsVisibleTo`, que dá acesso aos tipos internos só para o assembly de testes, em vez de torná-los `public`. Mas só vale para o `internal` com regras próprias; detalhes privados se testam pela API pública que os usa.
+
+**O que é o `FakeTimeProvider`?**
+> Um `TimeProvider` falso, do pacote `Microsoft.Extensions.TimeProvider.Testing`: começa num instante escolhido e só anda quando o teste chama `Advance` ou `SetUtcNow`. Controla também os timers e o `Task.Delay` feitos pelo `TimeProvider`, o que permite testar expirações sem esperar.
+
+**Por que não usar `decimal` no `[InlineData]`?**
+> Os argumentos de atributo precisam ser constantes, e o `decimal` não pode ser constante de atributo. As saídas são passar `string` e converter com `CultureInfo.InvariantCulture`, ou usar `[MemberData]`/`TheoryData<decimal, string>`.
+
+**Por que a cultura importa nos testes?**
+> `Parse`, `ToString` e a formatação de datas dependem da cultura do sistema: em `pt-BR`, `decimal.Parse("1250.50")` dá 125050. Um teste que passa na máquina em português pode falhar no servidor de CI em inglês. Nos testes, use `CultureInfo.InvariantCulture` ou fixe a cultura.
+
+**Por que mudar um campo só em cada teste de validação?**
+> Para o teste falhar pelo motivo certo. Com dois campos inválidos, o teste do nome continua passando mesmo que a regra do nome seja apagada. Parte-se de um objeto válido e estraga-se só o campo testado (com `with`, num `record`).
+
+**Quais são os tipos de dublê de teste?**
+> Na classificação de Gerard Meszaros: **dummy** (só preenche um parâmetro), **stub** (devolve respostas prontas), **spy** (anota como foi chamado), **mock** (vem com expectativas de chamada e falha sozinho) e **fake** (uma implementação simplificada que funciona, como um repositório com uma lista).
+
+**Dublês escritos à mão ou biblioteca de mocks?**
+> À mão, são código C# comum, fáceis de ler e depurar, e o compilador avisa quando a interface muda; o custo é implementar os métodos não usados. As bibliotecas (Moq, NSubstitute) são mais rápidas para interfaces grandes, mas levam a verificar chamadas em vez do resultado, o que deixa os testes frágeis a refatorações.
+
+**Teste de unidade solitário ou sociável?**
+> O solitário substitui todas as dependências. O sociável substitui só o que é lento ou externo (banco, rede, relógio) e usa as classes vizinhas de verdade. O sociável quebra menos em refatorações e pega erros entre as peças.
+
+**Por que o dublê lança `NotSupportedException` em vez de devolver vazio?**
+> Para falhar alto. Um valor padrão silencioso pode fazer o teste passar por um caminho que ninguém preparou; a exceção avisa na hora que o código passou a usar algo que o teste não previu.
+
+**Por que testar que nada foi salvo?**
+> Porque "lançou a exceção" não basta: o serviço poderia ter gravado algo antes de lançar. Conferir um spy da unidade de trabalho (`VezesQueSalvou == 0`) prova que a operação recusada não deixou rastro.
+
+**Por que nunca `async void` num teste, e por que o `await` no `Assert.ThrowsAsync`?**
+> Com `async void`, o xUnit não tem uma `Task` para esperar, e a exceção se perde: o teste passa mesmo quebrado. Sem o `await`, o `ThrowsAsync` devolve uma `Task` que ninguém espera, e o teste termina antes de conferir qualquer coisa.
+
+**Como saber se os testes realmente protegem uma regra?**
+> Com um teste de mutação: quebrar a regra de propósito (trocar um `<` por `>`) e ver os testes falharem. Um teste que não falha nem com a regra quebrada não protege nada. Ferramentas como o Stryker.NET automatizam isso; a cobertura de linhas sozinha não garante.
 
 ---
 

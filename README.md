@@ -4,7 +4,7 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
 
-> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir) e o **fechamento do mês** (com a confirmação, o histórico e a reabertura). Veja o [Roteiro](#-roteiro).
+> 🚧 **Em desenvolvimento.** O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir) e o **fechamento do mês** (com a confirmação, o histórico e a reabertura). O backend tem **testes automatizados** (xUnit) das regras de domínio e dos serviços, que rodam sem banco. Veja o [Roteiro](#-roteiro).
 
 ---
 
@@ -176,7 +176,8 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 | **FluentValidation** | Validação das requisições, com mensagens em português |
 | **QuestPDF** | Geração dos certificados em PDF (licença Community) |
 | **OpenAPI + Swagger UI** | Documentação interativa da API (só em desenvolvimento) |
-| **xUnit** | Projeto de testes criado; os testes chegam no Módulo 9 |
+| **xUnit v3** | Testes de unidade do domínio e da Application, no Microsoft.Testing.Platform |
+| **FakeTimeProvider** | Relógio falso nos testes (`Microsoft.Extensions.TimeProvider.Testing`) |
 
 ### Frontend
 | Tecnologia | Situação |
@@ -254,7 +255,8 @@ Temple/
 │   │                                #   Certificados e Comprovantes (PDF)
 │   ├── Temple.Api/                  # Controllers, Autorizacao, Configuracao, Tratamento,
 │   │                                #   Program.cs, Temple.Api.http
-│   └── Temple.Tests/                # xUnit
+│   └── Temple.Tests/                # xUnit v3: Dominio, Aplicacao, Dubles (dublês
+│                                    #   escritos à mão) e Exemplos (dados de teste)
 ├── frontend/
 │   ├── src/                         # main.tsx (ponto de entrada), rotas.tsx, index.css (Tailwind)
 │   │   ├── paginas/                 # uma página por rota (Inicio, Membros, 404, erro...)
@@ -440,6 +442,13 @@ O endereço da API fica no `frontend/.env`. Em desenvolvimento, a API libera só
 
 Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). A sessão fica no `localStorage` do navegador e vale 8 horas; quando ela vence ou a API recusa o token, a tela volta para o login. O menu e os cartões do início mostram só os módulos que o perfil pode usar, pela mesma matriz de permissões da API (`frontend/src/autenticacao/permissoes.ts`, espelho do `PoliticasDeAutorizacao.cs`: se a matriz mudar no backend, muda lá também). Isso é só interface: quem barra é a API, com 403. Em **Igrejas**, quem tem a permissão `Igrejas.Gerenciar` (o Pastor) cadastra filiais (e matrizes, se tiver acesso a todas as igrejas), edita nome, telefone e endereço e ativa ou desativa cada igreja. Os formulários validam no navegador com as mesmas regras da API (esquemas Zod em `frontend/src/api/endereco.ts` e `frontend/src/api/igrejas.ts`, espelhos dos validadores do backend), e os erros que só a API conhece aparecem no campo certo: o CNPJ repetido embaixo do CNPJ, e cada chave do 400 no seu campo. Em **Membros**, a lista é paginada (20 por página) e filtrada por nome, igreja, cargo e situação; os filtros e a página ficam na URL, então o F5, o voltar do navegador e um link copiado mantêm a busca, e a busca por nome só sai quando a digitação para. A ficha do membro mostra os dados e o histórico de cargos, e quem tem `Membros.Gerenciar` (Pastor e Secretário) cadastra, edita e ativa ou desativa. No **Início**, quem tem `Aniversariantes.Ver` vê um quadro com os aniversariantes de hoje e dos próximos dias do mês; a página **Aniversariantes** mostra o mês inteiro agrupado por dia, com o dia de hoje em destaque, e troca de mês pelas setas (o mês fica na URL). Em **Registros** (Pastor e Secretário), ficam as apresentações de crianças, com cadastro e correção; o batismo é registrado e corrigido na ficha de cada membro. Os dois só podem ser corrigidos enquanto o certificado não for emitido. Na ficha (batismo e promoções) e em Registros (apresentações), quem tem `Certificados.Emitir` emite o certificado em PDF, que já é baixado, e depois baixa ou imprime a 2ª via; em Registros, também dá para buscar a 2ª via pelo número do certificado. Na ficha, o Pastor muda o cargo do membro: o formulário avisa na hora quando a escolha é um rebaixamento e passa a exigir o motivo, e a ficha volta mostrando o cargo novo e a mudança em destaque no histórico. No **Financeiro** (Pastor e Tesoureiro), a lista de lançamentos filtra por igreja, tipo, período e estornados; o cadastro tem um formulário só para os quatro tipos, com o valor digitado no formato brasileiro ("1.234,56") e a busca do membro por nome; a ficha do lançamento traz o recibo do dízimo e o estorno com motivo, que só o Pastor faz. Em **Relatório**, o mês de uma igreja aparece em cartões (saldo anterior, entradas, saídas e saldo final) e em tabelas com barras por tipo de entrada e por categoria de despesa; a igreja e o mês ficam na URL, a matriz também vê o consolidado com as filiais, e o botão Imprimir deixa na folha só o relatório, sem o menu e os filtros. Em **Fechamentos**, o Pastor ou o Tesoureiro fecham o mês em dois passos, conferindo antes os totais que vão ficar gravados; os meses fecham em ordem e só depois que terminam, o histórico mostra quem fechou e quem reabriu, e só o Pastor reabre o último mês fechado, com motivo. Depois de mudar o `.env`, pare e suba o `npm run dev` de novo.
 
+### 5. Testes do backend
+Na pasta `backend`:
+```bash
+dotnet test
+```
+Os testes não usam banco nem a API: os repositórios, o Identity e o relógio são trocados por dublês em memória. O projeto usa o **xUnit v3**, que roda no Microsoft.Testing.Platform; o `backend/global.json` já avisa o `dotnet test` disso.
+
 ---
 
 ## 🧭 Boas práticas adotadas
@@ -456,7 +465,8 @@ Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). 
 - **Migrations revisadas à mão** antes de aplicar. Por exemplo, a coluna `Ativo` entrou com valor padrão `true`, para não desativar os membros que já existiam, e as colunas de auditoria do histórico entraram anuláveis, para não inventar um autor para os registros antigos.
 - **Dinheiro em `decimal`**, nunca em `double`, com a precisão `decimal(18,2)` declarada no mapeamento e a mesma constante de casas decimais no domínio e no banco.
 - **Regras também no banco** com CHECK constraints, como a segunda barreira contra um `INSERT` manual ou um bug. Os números dos enums vêm do próprio enum, sem número solto no SQL.
-- **Relógio injetado** (`TimeProvider`) no lugar de `DateTime.Now` nas regras novas: o domínio recebe a data e a hora de quem chama, e os testes podem simular qualquer dia.
+- **Relógio injetado** (`TimeProvider`) no lugar de `DateTime.Now` e `DateTime.Today`: o domínio recebe a data e a hora de quem chama, e os testes simulam qualquer dia com um relógio falso.
+- **Testes de unidade** (xUnit v3) das entidades, dos validadores e dos serviços, sem banco: dados de exemplo num lugar só, dublês escritos à mão (os métodos que nenhum teste usa lançam `NotSupportedException`) e um teste de mutação para conferir que os testes pegam uma regra quebrada.
 
 **React / TypeScript** *(a partir do Módulo 6)*
 - TypeScript em modo `strict`, com tipos que espelham os DTOs do C#.
@@ -483,6 +493,6 @@ Entre com o mesmo usuário da API (`pastor@temple.local` e a senha do passo 1). 
 | 6 | Fundamentos do frontend: React, TypeScript, Tailwind e React Router | ✅ |
 | 7 | Integração front + API: Axios, TanStack Query, login, rotas protegidas e formulários | ✅ |
 | 8 | Funcionalidades finais: aniversariantes, certificados e financeiro na tela | ✅ |
-| 9 | Qualidade: testes (xUnit e Vitest) e revisão | ⬜ |
+| 9 | Qualidade: testes (xUnit ✅ e Vitest) e revisão | 🔄 |
 
 O passo a passo de cada aula, as decisões tomadas e o diário do projeto estão no [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md).

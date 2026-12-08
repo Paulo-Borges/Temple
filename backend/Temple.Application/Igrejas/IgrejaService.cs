@@ -11,6 +11,7 @@ public sealed class IgrejaService(
     IIgrejaRepository igrejaRepository,
     IUnitOfWork unitOfWork,
     ProvedorDeEscopo provedorDeEscopo,
+    TimeProvider timeProvider,
     IValidator<CriarIgrejaRequest> criarIgrejaValidator,
     IValidator<AtualizarIgrejaRequest> atualizarIgrejaValidator)
 {
@@ -25,7 +26,7 @@ public sealed class IgrejaService(
             throw new AcessoNegadoException("Só a administração geral pode cadastrar uma nova igreja matriz.");
         }
 
-        Igreja matriz = request.ParaMatriz();
+        Igreja matriz = request.ParaMatriz(Hoje());
 
         await GarantirCnpjDisponivelAsync(matriz.Cnpj, cancellationToken);
 
@@ -40,7 +41,7 @@ public sealed class IgrejaService(
         await criarIgrejaValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         Igreja matriz = await ObterEntidadeAsync(matrizId, cancellationToken);
-        Igreja filial = request.ParaFilialDe(matriz);
+        Igreja filial = request.ParaFilialDe(matriz, Hoje());
 
         await GarantirCnpjDisponivelAsync(filial.Cnpj, cancellationToken);
 
@@ -122,6 +123,12 @@ public sealed class IgrejaService(
         }
 
         return igreja;
+    }
+
+    // A data de hoje pelo TimeProvider: nos testes, um relógio falso decide que dia é hoje.
+    private DateOnly Hoje()
+    {
+        return DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
     }
 
     private async Task GarantirCnpjDisponivelAsync(string cnpj, CancellationToken cancellationToken)
