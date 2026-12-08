@@ -14,7 +14,7 @@
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B, 9.2 |
-| 10 | [Evolução](#módulo-10-evolução) | 10.1 |
+| 10 | [Evolução](#módulo-10-evolução) | 10.1, 10.2A, 10.2B |
 | — | [Git](#git) | — |
 
 ---
@@ -1002,6 +1002,49 @@
 
 **Por que a ordem dos middlewares importa para o limite?**
 > O `UseRateLimiter` vem depois do `UseCors`, para o 429 sair com os cabeçalhos do CORS (senão o navegador esconderia a resposta do front), e antes da autenticação, para uma tentativa recusada não custar nada além da contagem.
+
+### Aula 10.2A: As permissões numa fonte só (backend)
+
+**Como evitar que o front e o back divirjam nas regras de permissão?**
+> Mantendo a regra num lugar só, no backend, e mandando o resultado para o front: o `/me` traz a lista de permissões calculada. O front só consulta, para esconder o que não pode, e o backend continua barrando. Duplicar a matriz no front é dívida técnica certa.
+
+**Permissões ou perfis no front?**
+> Permissões. O front decide a interface pelo que a pessoa pode fazer (`Financeiro.Lancar`), sem saber quais perfis dão isso. Mudar quem tem o quê fica sendo uma mudança só no backend.
+
+**Por que transformar a matriz de permissões em dado, em vez de código?**
+> Um dado pode ser percorrido, testado por inteiro e exposto. Com um dicionário, a mesma fonte alimenta as policies (um `foreach`), a resposta do `/me` e os testes de regra ("o Pastor pode tudo", "toda permissão tem alguém").
+
+**O que é autorização baseada em policies no ASP.NET Core?**
+> Cada rota pede uma policy com nome de negócio (`[Authorize(Policy = "Financeiro.Lancar")]`), e um lugar só diz o que ela exige (papéis, claims, um `IAuthorizationRequirement`). Mudar a regra não toca nos controllers.
+
+### Aula 10.2B: As permissões do `/me`, o 403 e as páginas sob demanda (frontend)
+
+**Como manter o front atualizado quando as permissões mudam no servidor?**
+> Tratando o 403 como sinal de que o estado do front ficou velho: buscar de novo o recurso com as permissões e deixar a interface se ajustar. Outras saídas: intervalos, a volta para a aba, ou um aviso do servidor (WebSocket, SSE). O 403 é o gatilho mais barato, porque só age quando algo mudou.
+
+**Como tratar erros de forma global no TanStack Query?**
+> Com o `onError` do `QueryCache` e do `MutationCache`, na criação do `QueryClient`: todo erro de toda consulta e mutação passa por ali. Os `onError` locais continuam para o que é de cada tela.
+
+**O que é *code splitting* e como fazer no React?**
+> Dividir o JavaScript em pedaços baixados sob demanda. O ponto de corte é o `import()` dinâmico, que o empacotador transforma num arquivo separado. No React: o `React.lazy` com `<Suspense>`, ou o `lazy` das rotas do React Router. Dividir por rota é o ponto de partida mais comum.
+
+**`React.lazy` ou o `lazy` do React Router?**
+> O `React.lazy` carrega quando o componente tenta desenhar e precisa de um `<Suspense>`. O `lazy` do roteador carrega durante a navegação, antes de trocar a tela: a página atual fica visível, e o carregamento aparece no `useNavigation`. Com o roteador de dados, o `lazy` dele é o recomendado.
+
+**O que não deve ser carregado sob demanda?**
+> O que toda navegação usa (o layout, os porteiros de rota), o que precisa existir para mostrar um erro (o `ErrorBoundary`) e a própria tela de espera. Dividir demais também custa: cada arquivo é uma requisição.
+
+**Como comunicar carregamento de forma acessível?**
+> Com `role="progressbar"` (indeterminado, sem `aria-valuenow`, quando não se sabe quanto falta) e um `aria-label`, e com `aria-busy="true"` na região que vai mudar. Uma animação sozinha não diz nada a quem não a vê.
+
+**Um teste passa sozinho e falha junto com os outros. O que procurar?**
+> Estado compartilhado entre os testes: um objeto de módulo alterado (o array de rotas que o React Router modifica ao resolver o `lazy`), um cache global, o `localStorage`, um espião que não foi desfeito. A cura é cada teste criar o seu estado (uma fábrica como o `criarRotas()`) e o `afterEach` desfazer o que é global.
+
+**`vi.fn()` ou `vi.spyOn()`?**
+> O `vi.fn()` cria uma função falsa do zero (para callbacks e props). O `vi.spyOn(objeto, "metodo")` grampeia um método que já existe: anota as chamadas e continua chamando o original. Sempre com o `vi.restoreAllMocks()` para desfazer.
+
+**Como testar as rotas de um app React?**
+> Com o roteador em memória (`createMemoryRouter`) e o mesmo mapa de rotas do app, começando no endereço que interessa (`initialEntries`). Com o roteador de verdade, o teste pega os porteiros, os redirecionamentos e as páginas sob demanda.
 
 ---
 

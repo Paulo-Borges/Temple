@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Temple.Api.Autorizacao;
 using Temple.Application.Aniversariantes;
+using Temple.Application.Comum.Acesso;
 
 namespace Temple.Api.Controllers;
 

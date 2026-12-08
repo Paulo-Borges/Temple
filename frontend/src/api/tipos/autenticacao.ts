@@ -1,5 +1,5 @@
 import type { DataHoraIso, Guid } from "./comum";
-import type { Perfil } from "./enums";
+import type { Perfil, Permissao } from "./enums";
 
 // POST /api/autenticacao/login
 export type LoginResponse = {
@@ -14,4 +14,6 @@ export type UsuarioLogadoResponse = {
   email: string;
   membroId: Guid | null;
   perfis: readonly Perfil[];
+  // Calculadas no backend a partir dos perfis.
+  permissoes: readonly Permissao[];
 };

@@ -1,7 +1,9 @@
 using FluentValidation;
+using Temple.Application.Comum.Acesso;
 using Temple.Application.Comum.Excecoes;
 using Temple.Application.Membros;
 using Temple.Domain.Entities;
+using Temple.Domain.Enums;
 
 namespace Temple.Application.Autenticacao;
 
@@ -9,6 +11,7 @@ public sealed class AutenticacaoService(
     IServicoDeIdentidade servicoDeIdentidade,
     IGeradorDeToken geradorDeToken,
      IMembroRepository membroRepository,
+    PerfisAtuais perfisAtuais,
     IValidator<LoginRequest> loginValidator)
 {
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -34,7 +37,16 @@ public sealed class AutenticacaoService(
             throw new NaoAutorizadoException("O usuário do token não existe mais.");
         }
 
-                    return new UsuarioLogadoResponse(usuario.Id, usuario.Nome, usuario.Email, usuario.MembroId, usuario.Perfis);
+        // Os mesmos perfis que valem nas policies (10.1): o membro desativado aparece sem nenhum.
+        IReadOnlyList<Perfil> perfis = await perfisAtuais.ObterAsync(usuario.Id, cancellationToken);
+
+        return new UsuarioLogadoResponse(
+            usuario.Id,
+            usuario.Nome,
+            usuario.Email,
+            usuario.MembroId,
+            perfis,
+            Permissoes.DosPerfis(perfis));
 
 
     }

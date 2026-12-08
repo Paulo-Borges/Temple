@@ -17,7 +17,7 @@ export function RotaComPermissao({ permissao }: RotaComPermissaoProps) {
     return null;
   }
 
-  if (!temPermissao(usuario.data.perfis, permissao)) {
+  if (!temPermissao(usuario.data.permissoes, permissao)) {
     return <SemPermissao perfis={usuario.data.perfis} />;
   }
 

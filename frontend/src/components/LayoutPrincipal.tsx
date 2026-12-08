@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useNavigation } from "react-router";
 import type { NavLinkRenderProps } from "react-router";
 import { useUsuarioLogado } from "../api/autenticacao";
 import { mensagemDoErro } from "../api/erros";
@@ -53,9 +53,19 @@ export function LayoutPrincipal() {
   const itensVisiveis = itensDoMenu.filter(
     (item) => item.permissao === null || pode(item.permissao),
   );
+  // "loading": o roteador está buscando o código da próxima página.
+  const carregando = useNavigation().state === "loading";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 print:bg-white">
+      {/* Sem valor (aria-valuenow), a barra é "indeterminada": está carregando, sem porcentagem. */}
+      {carregando && (
+        <div
+          role="progressbar"
+          aria-label="Carregando a página"
+          className="fixed inset-x-0 top-0 z-50 h-1 animate-pulse bg-temple-dourado print:hidden"
+        />
+      )}
       {/* print:hidden: na impressão, só o conteúdo da página. */}
       <div className="print:hidden">
         <Cabecalho titulo="Temple" subtitulo="Sistema de gestão de igrejas">
@@ -86,7 +96,10 @@ export function LayoutPrincipal() {
         </nav>
       </div>
 
-      <main className="mx-auto max-w-5xl px-6 py-10 print:max-w-none print:p-0">
+      <main
+        aria-busy={carregando}
+        className="mx-auto max-w-5xl px-6 py-10 print:max-w-none print:p-0"
+      >
         <ConteudoDaPagina />
       </main>
     </div>

@@ -22,6 +22,27 @@ export const PERFIS = [
 
 export type Perfil = (typeof PERFIS)[number];
 
+// Os nomes das permissões, os mesmos do Permissoes.cs do backend. Só os nomes:
+// quem tem cada permissão vem pronto no /me, e o front não repete a matriz.
+export const PERMISSOES = [
+  "Igrejas.Ver",
+  "Igrejas.Gerenciar",
+  "Membros.Ver",
+  "Membros.Gerenciar",
+  "Membros.Promover",
+  "Usuarios.Gerenciar",
+  "Aniversariantes.Ver",
+  "Certificados.Emitir",
+  "Registros.Gerenciar",
+  "Financeiro.Lancar",
+  "Financeiro.Estornar",
+  "Financeiro.FecharMes",
+  "Financeiro.ReabrirMes",
+] as const;
+
+// "Igrejas.Ver" | "Igrejas.Gerenciar" | ...: um nome de permissão errado não compila.
+export type Permissao = (typeof PERMISSOES)[number];
+
 export const ROTULOS_DE_PERFIL: Record<Perfil, string> = {
   Pastor: "Pastor",
   Tesoureiro: "Tesoureiro",

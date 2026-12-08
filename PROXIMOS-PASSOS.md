@@ -30,15 +30,7 @@
 
 ## ⚡ Desempenho e experiência
 
-### 7. Dividir o JavaScript por rota
-- **Problema:** o build gera um arquivo só, de 665 kB (197 kB com gzip), e mostra o aviso "chunk maior que 500 kB" desde o Módulo 7. Quem só faz login baixa também o código do financeiro e dos certificados.
-- **Proposta:** carregar as páginas sob demanda com o `lazy` das rotas do React Router, que já cuida do carregamento antes de mostrar a página.
-- **Tamanho:** pequeno.
-
-### 8. Permissões numa fonte só
-- **Problema:** a matriz de permissões existe duas vezes: no `PoliticasDeAutorizacao.cs` e no `permissoes.ts`. Se uma mudar sem a outra, o menu mostra o que a API recusa, ou esconde o que ela permite.
-- **Proposta:** o `/me` devolver as permissões do usuário (e não só os perfis), calculadas no backend. O front passa a só consultar a lista.
-- **Tamanho:** pequeno a médio.
+✅ **Os itens 7 e 8 foram feitos na aula 10.2** (Módulo 10): cada página virou um arquivo carregado sob demanda (o pacote principal caiu de 665 kB para 248 kB, sem o aviso do chunk), e a matriz de permissões ficou só no backend, com o `/me` devolvendo a lista de cada usuário.
 
 ---
 
