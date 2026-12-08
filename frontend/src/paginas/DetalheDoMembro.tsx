@@ -23,6 +23,10 @@ import { ROTULOS_DE_CARGO, ROTULOS_DE_GRUPO } from "../api/tipos/enums";
 import type { MembroResponse } from "../api/tipos/membros";
 import { usePode } from "../autenticacao/permissoes";
 import { Certificado } from "../components/Certificado";
+import {
+  FotoECarteirinha,
+  FotoNoCabecalho,
+} from "../components/FotoECarteirinha";
 import type { EstadoDaFichaDepoisDaPromocao } from "../components/FormularioDaPromocao";
 
 const classeDoLink =
@@ -105,7 +109,8 @@ function FichaDoMembro({ id }: { id: Guid }) {
         <Link to="/membros" className={classeDoLink}>
           ← Membros
         </Link>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <FotoNoCabecalho membroId={id} />
           <h2 className="text-lg font-semibold text-temple-azul">
             {dados.nome}
           </h2>
@@ -141,6 +146,14 @@ function FichaDoMembro({ id }: { id: Guid }) {
           {endereco.cep}
         </Item>
       </dl>
+
+      <FotoECarteirinha
+        membroId={id}
+        nome={dados.nome}
+        membroAtivo={dados.ativo}
+        podeEnviar={pode("Membros.Gerenciar")}
+        podeEmitir={pode("Certificados.Emitir")}
+      />
 
       {/* O batismo só aparece para quem cuida dos registros (Pastor e Secretário). */}
       {pode("Registros.Gerenciar") && (

@@ -12,7 +12,7 @@
 |---|---|---|
 | 6 | [Fundamentos do Frontend](#módulo-6-fundamentos-do-frontend) | 6.1, 6.2, 6.3, 6.4 |
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
-| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A |
+| 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B |
 | — | [Git](#git) | — |
 
@@ -752,6 +752,47 @@
 
 **Como testar algo que depende de uma biblioteca externa (PDF, decodificador de imagem)?**
 > Em duas camadas: o serviço com um dublê da interface (rápido e determinístico) e a implementação real à parte, com arquivos de verdade, num teste de integração ou contra a API rodando.
+
+### Aula 8.5B: A foto e a carteirinha na tela
+
+**Como mostrar uma imagem que vem de uma rota autenticada por token?**
+> Buscando a imagem pelo cliente HTTP, que põe o token no cabeçalho, como `Blob`, e convertendo para um endereço que o `<img>` aceite: `URL.createObjectURL` (o `blob:`, que precisa ser liberado) ou `FileReader.readAsDataURL` (o `data:`, sem limpeza). Um `<img src>` direto não manda o `Authorization`; só funciona com autenticação por cookie, que o navegador manda sozinho.
+
+**Qual é a diferença entre `blob:` e `data:`?**
+> O `blob:` é um endereço curto que aponta para os bytes na memória; é síncrono, mas a memória fica presa até o `revokeObjectURL`. O `data:` leva os bytes em base64 no próprio texto, uns 33% maior, e não há nada para liberar. Para arquivos grandes e passageiros (um PDF baixado), `blob:`; para imagens pequenas que ficam na tela e no cache, `data:` simplifica.
+
+**Por que liberar um `blob:` num efeito pode dar errado?**
+> Criar o endereço num `useEffect` e guardar com `setState` faz o componente renderizar duas vezes à toa (o lint do React avisa). Criar com `useMemo` e liberar na limpeza do efeito quebra no `StrictMode`, que monta, desmonta e monta o efeito de novo em desenvolvimento: a limpeza libera o endereço que o `useMemo` continua devolvendo. Um recurso que precisa ser liberado pede um dono claro do ciclo de vida.
+
+**Como enviar um arquivo com o Axios ou o `fetch`?**
+> Com um `FormData` e `append("campo", arquivo)`, sem escrever o `Content-Type`: quem monta o corpo multipart põe a fronteira (`boundary`) no cabeçalho. Escrever `multipart/form-data` à mão, sem a fronteira, é um bug clássico, e o servidor não consegue separar as partes. O nome do campo precisa bater com o do servidor (o `IFormFile foto`).
+
+**Validar o arquivo no front ou no back?**
+> Nos dois, com papéis diferentes. No front, para a experiência: o tipo e o tamanho na hora, sem esperar o envio. No back, para a segurança: os bytes de verdade, porque o `type` do navegador vem da extensão e qualquer cliente pode mandar qualquer coisa. A regra do back é a que vale.
+
+**Como estilizar um `<input type="file">`?**
+> Escondendo o `<input>` de um jeito que continue acessível (`sr-only`, nunca `display: none`) e estilizando o `<label>` que o envolve: clicar no `label` abre a janela. O `accept` filtra a janela de escolha, mas é só sugestão: a pessoa pode escolher "Todos os arquivos", e a validação continua no código.
+
+**Por que escolher o mesmo arquivo de novo não dispara o `change`?**
+> Porque o valor do campo não mudou. Limpar o `value` do `<input>` depois de ler o arquivo resolve: a próxima escolha, mesmo do mesmo arquivo, é uma mudança.
+
+**Qual é a diferença entre `alt` vazio e `alt` ausente?**
+> O `alt=""` declara a imagem como decorativa (o papel acessível vira `presentation`), e o leitor de tela a pula. Sem o atributo, o leitor tenta anunciar alguma coisa, muitas vezes o endereço da imagem. Uma miniatura ao lado de um nome já escrito é decorativa.
+
+**Dois componentes precisam do mesmo dado do servidor. Como evitar duas requisições?**
+> Com um cache por chave, como o do TanStack Query: os dois usam a mesma chave, a requisição é feita uma vez e compartilhada, e a invalidação atualiza os dois. Sem a biblioteca, seria preciso subir o estado para o pai ou usar um contexto.
+
+**Por que agrupar estados relacionados num objeto só?**
+> Para que mudem juntos e nunca fiquem fora de sincronia. Com dois `useState` para o arquivo e a prévia, há combinações impossíveis (o arquivo novo com a prévia velha); com `{ arquivo, previa } | null`, essa combinação fica irrepresentável.
+
+**Componente que lê as permissões sozinho ou que recebe por props?**
+> Por props, quando dá: o componente fica mais simples de entender, reaproveitar e testar, sem depender do contexto de autenticação. A página, que já conhece o usuário, decide e passa o resultado.
+
+**Como testar um upload de arquivo no React?**
+> Com o `userEvent.upload(campo, arquivo)`, criando o arquivo com `new File([...], nome, { type })` e achando o campo pelo rótulo. A API falsa (MSW) confere o que foi enviado. O `applyAccept: false` simula a pessoa que escolheu "Todos os arquivos".
+
+**Por que duas implementações de `File` causam problema num teste?**
+> Porque o `instanceof` compara a classe, e não a forma: um `File` do jsdom não é um `File` do Node, mesmo com a mesma API. No teste, o `request.formData()` do MSW recusou o arquivo do jsdom; a saída foi conferir o corpo serializado da requisição.
 
 ---
 

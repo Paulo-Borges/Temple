@@ -32,3 +32,24 @@ export function mostrarNaJanela(
   janela.location.href = endereco;
   liberarDepois(endereco);
 }
+
+// Lê um arquivo da memória como "data:image/png;base64,...": um texto que o <img>
+// mostra direto. Ao contrário do endereço blob:, não há nada para liberar depois.
+export function lerComoEnderecoDeDados(arquivo: Blob): Promise<string> {
+  return new Promise((resolver, rejeitar) => {
+    const leitor = new FileReader();
+
+    leitor.onload = () => {
+      // Com o readAsDataURL, o resultado é sempre texto; o typeof confirma para o TypeScript.
+      if (typeof leitor.result === "string") {
+        resolver(leitor.result);
+      } else {
+        rejeitar(new Error("O arquivo não foi lido como texto."));
+      }
+    };
+    leitor.onerror = () =>
+      rejeitar(new Error("Não foi possível ler o arquivo."));
+
+    leitor.readAsDataURL(arquivo);
+  });
+}
