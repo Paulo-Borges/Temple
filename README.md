@@ -2,16 +2,24 @@
 
 [![CI](https://github.com/Paulo-Borges/Temple/actions/workflows/ci.yml/badge.svg)](https://github.com/Paulo-Borges/Temple/actions/workflows/ci.yml)
 
-Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos eclesiásticos, perfis de acesso, aniversariantes, certificados e financeiro**.
+Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos eclesiásticos, perfis de acesso, aniversariantes, certificados, carteirinhas e financeiro**. Backend em **C#/.NET 10** e frontend em **React 19 + TypeScript**.
 
-O projeto é construído **passo a passo, como um curso**, com foco em boas práticas de **C#/.NET** e **React/TypeScript**: arquitetura limpa, tipagem forte, validação em camadas e segurança desde o início.
+**Destaques**
 
-> ✅ **Todas as aulas do roteiro concluídas**, inclusive o Módulo 10 (evolução). O **backend** (API REST) está funcional, com cadastro de igrejas, membros e usuários, login com JWT, permissões por perfil, **escopo de acesso por igreja e por grupo**, aniversariantes do mês, **registros de batismo e de apresentação de criança**, **certificados em PDF** de promoção, batismo e apresentação, a **carteirinha** do membro em PDF (com a foto) e o **financeiro** (lançamentos, estorno, relatórios, fechamento mensal e recibo de dízimo em PDF). O **frontend** em React, na pasta `frontend/`, já tem as páginas com menu e rotas (React Router), a tela inicial em componentes (TypeScript strict e Tailwind), os tipos que espelham os DTOs da API, a **tela de login** (React Hook Form + Zod, sessão no navegador e páginas que exigem login), o **menu e as páginas por perfil** (cada perfil vê só os módulos que pode usar e recebe "Sem permissão" nos outros) a **lista de igrejas lida da API** (Axios + TanStack Query), as **telas de igrejas e de membros** (listas com filtros, ficha, cadastro e edição), o **painel de aniversariantes**, os **registros de batismo e de apresentação de criança** e os **certificados** (emissão, download, impressão e 2ª via pelo número) a **mudança de cargo** (promoção e rebaixamento) os **lançamentos financeiros** (dízimos, ofertas, outras entradas e despesas, com estorno e recibo), o **relatório financeiro** do mês (com a visão da matriz com as filiais, pronto para imprimir), o **fechamento do mês** (com a confirmação, o histórico e a reabertura) e a **foto e a carteirinha** do membro (envio com prévia, Baixar e Imprimir). Os dois lados têm **testes automatizados**: no backend (xUnit), as regras de domínio e os serviços; no frontend (Vitest), as funções, os esquemas de validação e as telas. Nenhum deles precisa do banco nem da API rodando, e a **integração contínua** (GitHub Actions) roda os dois a cada push. Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
+- 🧱 **Clean Architecture** no backend (Domain, Application, Infrastructure e Api), com EF Core e SQL Server.
+- 🔐 **Segurança de ponta a ponta**: login com JWT, perfis lidos do banco a cada requisição, permissões centralizadas numa matriz, escopo de acesso por igreja e por grupo e limite de tentativas no login.
+- 📄 **Documentos em PDF**: certificados de batismo, apresentação e promoção, recibos de dízimo e a carteirinha do membro com foto.
+- 💰 **Financeiro**: dízimos, ofertas e despesas, estorno, relatórios da matriz com as filiais e fechamento mensal.
+- ⚛️ **Frontend moderno**: TanStack Query, React Hook Form + Zod, Tailwind, páginas carregadas sob demanda e menu ajustado ao perfil de quem entra.
+- ✅ **194 testes automatizados**: 105 no backend (xUnit, 9 deles de integração contra um SQL Server de verdade) e 89 no frontend (Vitest + Testing Library + MSW), rodando na **integração contínua** (GitHub Actions) a cada push.
+
+Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
 
 ---
 
 ## 📑 Sumário
 
+- [Como este projeto foi feito](#-como-este-projeto-foi-feito)
 - [Funcionalidades](#-funcionalidades)
 - [Tecnologias](#-tecnologias)
 - [Arquitetura](#-arquitetura)
@@ -21,6 +29,19 @@ O projeto é construído **passo a passo, como um curso**, com foco em boas prá
 - [Boas práticas adotadas](#-boas-práticas-adotadas)
 - [Roteiro](#-roteiro)
 - [Próximos passos](PROXIMOS-PASSOS.md)
+
+---
+
+## 🤖 Como este projeto foi feito
+
+O Temple é um projeto que eu sempre quis construir, e virou o meu jeito de aprender **C#/.NET** e **React/TypeScript** na prática. Eu o construí com a ajuda do **Claude** (IA da Anthropic), usado como **professor**, e não como gerador de código:
+
+- **Um curso, aula por aula.** São 49 aulas, do ambiente e do Git até os testes de integração. Cada aula começa com as decisões de projeto, que eu tomei: o que entra, como a regra funciona e qual o comportamento em cada caso.
+- **O código passa pelas minhas mãos.** Parte dele eu digitei, e parte o Claude criou quando pedi. Em todos os casos, comparei com uma versão de referência, compilei, rodei os testes e corrigi os erros que apareceram.
+- **Regras combinadas desde o início**: tipagem forte (sem `any` e sem atalhos para calar o compilador), nenhum segredo no Git e nada feito sem ser pedido.
+- **Os porquês documentados.** O [PLANO-DE-ESTUDO.md](PLANO-DE-ESTUDO.md) traz o diário e as decisões de cada aula, e o [PARA-A-ENTREVISTA.md](PARA-A-ENTREVISTA.md) reúne as perguntas de entrevista que cada assunto costuma gerar, com as respostas.
+
+Trabalhar assim me ensinou a usar a IA como ferramenta de trabalho: explicar o que eu quero, revisar o que ela entrega e entender cada linha antes de aceitá-la.
 
 ---
 
