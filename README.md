@@ -457,9 +457,38 @@ As rotas de criação respondem **201** com o lançamento e o cabeçalho `Locati
 
 ### Pré-requisitos
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) (a versão fica fixada no `backend/global.json`)
-- SQL Server. Em desenvolvimento usamos o **LocalDB** (`(localdb)\MSSQLLocalDB`), que vem com o Visual Studio ou com o SQL Server Express.
+- SQL Server. Em desenvolvimento usamos o **LocalDB** (`(localdb)\MSSQLLocalDB`), que vem com o Visual Studio ou com o SQL Server Express. O LocalDB só existe no Windows: no Mac e no Linux, veja [Mac e Linux](#mac-e-linux).
 - Ferramenta do EF Core: `dotnet tool install --global dotnet-ef`
 - [Node.js](https://nodejs.org/) LTS, só para o frontend
+
+### Mac e Linux
+No Mac e no Linux, o banco é um **SQL Server no Docker**, e a API é apontada para ele pelo *user-secrets*. Isso também serve no Windows sem o LocalDB. Faça os 3 passos abaixo junto com o passo 1, antes de criar o banco no passo 2.
+
+**1. Suba o SQL Server** (a mesma imagem que a integração contínua usa):
+```bash
+docker run -d --name temple-sql -p 1433:1433 \
+  -e ACCEPT_EULA=Y \
+  -e MSSQL_SA_PASSWORD='<defina-uma-senha-forte>' \
+  mcr.microsoft.com/mssql/server:2025-latest
+```
+
+> ⚠️ **Troque `<defina-uma-senha-forte>` por uma senha sua**, sem ponto e vírgula (`;`), que separa os campos da string de conexão. O SQL Server exige 8 caracteres ou mais, com 3 destes 4 tipos: maiúscula, minúscula, número e símbolo. O marcador não passa nessa regra de propósito: com ele, o contêiner para logo depois de subir, e o `docker logs temple-sql` mostra o motivo.
+
+> 🍎 **Mac com chip Apple (M1 em diante):** a imagem do SQL Server só existe para processadores x86-64. No Docker Desktop, ligue a opção de usar o **Rosetta** para emular x86-64 (em *Settings → General*).
+
+**2. Aponte a API para ele**, na pasta `backend`, com a mesma senha:
+```bash
+dotnet user-secrets set "ConnectionStrings:TempleDb" 'Server=localhost,1433;Database=TempleDb;User Id=sa;Password=<a-mesma-senha>;TrustServerCertificate=True;MultipleActiveResultSets=true' --project Temple.Api
+```
+Em desenvolvimento, o *user-secrets* vale por cima do `appsettings.Development.json`: o arquivo do repositório não muda, e o `dotnet ef` do passo 2 também passa a usar esse banco.
+
+**3. Para os testes de integração**, defina a variável com o mesmo servidor, mas **sem** o `Database`, porque cada execução cria o seu banco temporário e o apaga no fim:
+```bash
+export TEMPLE_TESTES_SQLSERVER='Server=localhost,1433;User Id=sa;Password=<a-mesma-senha>;TrustServerCertificate=True'
+```
+O `export` vale só para aquele terminal. Para não repetir, coloque a linha no `~/.zshrc` (Mac) ou no `~/.bashrc` (Linux).
+
+Depois, siga os passos 1 a 5 normalmente. Para desligar o banco, use `docker stop temple-sql`, e para ligar de novo, `docker start temple-sql`. Os dados ficam no contêiner até ele ser apagado com `docker rm`.
 
 ### 1. Configure os segredos (fora do Git)
 A chave do JWT e a senha do Pastor inicial **não ficam no repositório**: elas vão para o *user-secrets* do .NET. Na pasta `backend`:
