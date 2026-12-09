@@ -3,5 +3,6 @@
   <Project Path="Temple.Application/Temple.Application.csproj" />
   <Project Path="Temple.Domain/Temple.Domain.csproj" />
   <Project Path="Temple.Infrastructure/Temple.Infrastructure.csproj" />
-  <Project Path="Temple.Tests/Temple.Tests.csproj" />
+    <Project Path="Temple.Tests/Temple.Tests.csproj" />
+  <Project Path="Temple.Tests.Integracao/Temple.Tests.Integracao.csproj" />
 </Solution>

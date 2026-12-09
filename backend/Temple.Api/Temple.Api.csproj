@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>6ecd96bf-b60e-4cfd-becc-5ff691d77d07</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Os testes de integração sobem a API pelo Program (internal, por ser de top-level statements). -->
+    <InternalsVisibleTo Include="Temple.Tests.Integracao" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />

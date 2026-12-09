@@ -12,10 +12,7 @@
 
 ## 🧪 Testes
 
-### 4. Testes de integração da API
-- **Problema:** os testes atuais trocam o banco por dublês em memória. As consultas do EF Core (filtros de escopo, paginação, `GROUP BY` do relatório), os *controllers*, a autorização (403 e 404) e o tratamento de erros (ProblemDetails) não têm teste automático.
-- **Proposta:** um projeto `Temple.Tests.Integracao` com o `WebApplicationFactory<Program>`, que sobe a API em memória, e um SQL Server descartável (Testcontainers, num contêiner Docker) com as migrations aplicadas. Cada teste faz requisições HTTP de verdade, com tokens de perfis diferentes.
-- **Tamanho:** médio. Precisa do Docker na máquina e na CI. (Na máquina de desenvolvimento, o Docker não sobe enquanto o Intel VT-x estiver desligado na BIOS; a alternativa é usar o LocalDB nos testes e, na CI, um SQL Server como serviço do GitHub Actions.)
+✅ **O item 4 foi feito na aula 10.3** (Módulo 10), com o foco em segurança: o projeto `Temple.Tests.Integracao` sobe a API inteira com o `WebApplicationFactory` e um banco temporário (o LocalDB na máquina e um SQL Server como serviço na CI). Ficaram para depois os testes de integração das regras pelo HTTP (o 400, o 422, o 409 e as CHECK constraints), das consultas do EF (a paginação e o relatório) e das fotos e PDFs; e, se o VT-x for ligado na BIOS, a troca do LocalDB pelo Testcontainers (só muda de onde vem a string de conexão).
 
 ### 5. Testes ponta a ponta (E2E)
 - **Problema:** nenhum teste abre um navegador de verdade com a API de verdade.

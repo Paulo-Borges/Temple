@@ -14,7 +14,7 @@
 | 7 | [Integração Front + API](#módulo-7-integração-front--api) | 7.1, 7.2, 7.3, 7.4A, 7.4B |
 | 8 | [Funcionalidades Finais](#módulo-8-funcionalidades-finais) | 8.1, 8.2A, 8.2B, 8.3, 8.4A, 8.4B, 8.5A, 8.5B |
 | 9 | [Qualidade](#módulo-9-qualidade) | 9.1A, 9.1B, 9.2 |
-| 10 | [Evolução](#módulo-10-evolução) | 10.1, 10.2A, 10.2B, 10.4 |
+| 10 | [Evolução](#módulo-10-evolução) | 10.1, 10.2A, 10.2B, 10.3, 10.4 |
 | — | [Git](#git) | — |
 
 ---
@@ -1045,6 +1045,41 @@
 
 **Como testar as rotas de um app React?**
 > Com o roteador em memória (`createMemoryRouter`) e o mesmo mapa de rotas do app, começando no endereço que interessa (`initialEntries`). Com o roteador de verdade, o teste pega os porteiros, os redirecionamentos e as páginas sob demanda.
+
+### Aula 10.3: Testes de integração da API (com o LocalDB)
+
+**Teste de unidade ou de integração?**
+> O de unidade testa uma peça sozinha, com dublês: é rápido e aponta exatamente onde quebrou. O de integração testa as peças juntas, com o banco e o HTTP de verdade: é mais lento, mas pega o que a unidade não vê (o middleware, a policy na rota, a consulta do EF, a configuração). Os dois se completam: muitos de unidade e alguns de integração nos caminhos que mais importam.
+
+**Como testar uma API ASP.NET Core de ponta a ponta sem subir um servidor?**
+> Com o `WebApplicationFactory<Program>` (do `Microsoft.AspNetCore.Mvc.Testing`): ele executa o `Program.cs` de verdade num `TestServer` em memória, e o `CreateClient()` devolve um `HttpClient` ligado a ele. O `ConfigureWebHost` troca o que o teste precisa (o ambiente, a conexão, os serviços); o `UseSetting` entra antes de o `Program.cs` ler a configuração.
+
+**Por que o `Program` precisa de `InternalsVisibleTo` ou de `public partial class Program`?**
+> Com os *top-level statements*, o compilador cria a classe `Program` sozinho, como `internal`. O `WebApplicationFactory<Program>` precisa enxergá-la: ou o projeto da API expõe os internos ao projeto de testes, ou declara `public partial class Program;` no fim do arquivo.
+
+**Como isolar os dados entre os testes de integração?**
+> Um banco por execução com cada teste criando os próprios dados com valores únicos; limpar as tabelas entre os testes (Respawn); uma transação por teste, desfeita no fim; ou um contêiner por execução (Testcontainers). O importante é nenhum teste depender da ordem ou dos dados de outro.
+
+**O banco em memória do EF (InMemory) serve para teste de integração?**
+> Não para o que importa: ele não é relacional, não tem CHECK constraints, índices únicos, transações de verdade nem o SQL que o SQL Server executa. Um teste pode passar nele e falhar no banco real. Para integração, o mesmo motor da produção: o LocalDB, um contêiner, um servidor de teste.
+
+**LocalDB ou Docker nos testes?**
+> O LocalDB é o próprio SQL Server (a edição Express): o mesmo motor e o mesmo provedor do EF, então o mesmo comportamento nas consultas e nas constraints. O Docker ganha na infraestrutura: um servidor novo e descartável a cada execução, sem sobras, e o mesmo ambiente na máquina e na CI. Se o código lê a conexão de fora, trocar um pelo outro é pequeno.
+
+**Como compartilhar uma estrutura cara (a API, o banco) entre os testes no xUnit v3?**
+> Com uma *assembly fixture* (`[assembly: AssemblyFixture(typeof(X))]`): uma instância para o projeto inteiro, criada antes do primeiro teste e descartada depois do último, entregue pelo construtor das classes. Com o `IAsyncLifetime`, a preparação e o descarte podem ser assíncronos.
+
+**Como testar algo que depende do IP do cliente num servidor de teste?**
+> No `TestServer` não há rede nem IP. Um `IStartupFilter` registrado só nos testes põe um middleware no começo do pipeline, que define o `RemoteIpAddress` a partir de um cabeçalho do teste. O código de produção fica igual, e o comportamento por endereço é testado como ele é. Esse cabeçalho nunca pode existir em produção.
+
+**Como rodar testes que precisam de um banco na CI?**
+> Com um contêiner de serviço do próprio CI (o `services:` do GitHub Actions) e a string de conexão vinda de uma variável de ambiente; sem a variável, o teste usa o banco local. Uma senha só para esse contêiner passageiro pode ser gerada por execução; a de um banco de verdade iria para os *secrets*.
+
+**Como montar SQL com um nome de objeto (um banco) sem abrir espaço para *SQL injection*?**
+> O nome não pode ser parâmetro de um `DROP DATABASE`, então o comando é montado dentro do SQL, com o `QUOTENAME(@nome)` (que põe os colchetes e escapa os caracteres) e executado com `EXEC`. Nunca concatenando o nome no C#.
+
+**Para que serve um filtro de exceção (`catch ... when`)?**
+> Para pegar a exceção só quando a condição vale, sem desempilhar quando não vale. Numa espera com prazo, `catch (SqlException) when (agora < limite)` tenta de novo dentro do prazo e, depois dele, deixa a exceção original subir com a mensagem do servidor.
 
 ### Aula 10.4: O recorte 3 × 4 e a orientação das fotos
 

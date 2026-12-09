@@ -24,6 +24,20 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Os testes de integração precisam de um SQL Server. Na máquina, é o LocalDB;
+    # aqui (Linux, sem LocalDB), um SQL Server 2025 roda como serviço do próprio job.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Uma senha diferente a cada execução, para um servidor que só existe durante o job.
+          MSSQL_SA_PASSWORD: Ci#${{ github.run_id }}-Temple
+        ports:
+          - 1433:1433
+    env:
+      # O BancoDeTeste usa este servidor no lugar do LocalDB.
+      TEMPLE_TESTES_SQLSERVER: Server=localhost,1433;User Id=sa;Password=Ci#${{ github.run_id }}-Temple;TrustServerCertificate=True
     steps:
       - name: Baixar o código
         uses: actions/checkout@v7
