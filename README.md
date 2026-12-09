@@ -201,7 +201,12 @@ Trabalhar assim me ensinou a usar a IA como ferramenta de trabalho: explicar o q
 - O escopo é calculado a partir dos dados do banco a cada requisição, e não do token.
 
 ### 🔜 Planejadas
-- Interface web em **React**.
+- **Publicação** do sistema, com os segredos fora do código.
+- **Saúde e observabilidade**: o `/health` e os logs para acompanhar o sistema no ar.
+- **Testes ponta a ponta** (E2E) e a medição de **cobertura e mutação**.
+- **Carteirinhas em lote**: uma folha A4 com até 10 carteirinhas para recortar.
+
+O detalhe de cada item está no [PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md).
 
 ### 🔐 Matriz de permissões (aprovada)
 
