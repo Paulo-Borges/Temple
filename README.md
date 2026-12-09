@@ -15,10 +15,13 @@ Sistema web para a gestão de igrejas: **matriz e filiais, membros, cargos ecles
 
 Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
 
+![Tela inicial do Temple](docs/imagens/inicio.png)
+
 ---
 
 ## 📑 Sumário
 
+- [Telas](#-telas)
 - [Como este projeto foi feito](#-como-este-projeto-foi-feito)
 - [Funcionalidades](#-funcionalidades)
 - [Tecnologias](#-tecnologias)
@@ -29,6 +32,26 @@ Veja o [Roteiro](#-roteiro) e os [próximos passos](PROXIMOS-PASSOS.md).
 - [Boas práticas adotadas](#-boas-práticas-adotadas)
 - [Roteiro](#-roteiro)
 - [Próximos passos](PROXIMOS-PASSOS.md)
+
+---
+
+## 📸 Telas
+
+Todos os nomes, endereços e telefones são fictícios.
+
+| Membros | Ficha do membro |
+|---|---|
+| ![Lista de membros com filtros por nome, igreja, cargo e situação](docs/imagens/membros.png) | ![Ficha do membro com os dados, a foto, o batismo e o histórico de cargos](docs/imagens/ficha-do-membro.png) |
+| **Carteirinha em PDF** | **Certificado em PDF** |
+| ![Carteirinha do membro com o nome da igreja, a foto, o cargo e a data do batismo](docs/imagens/carteirinha.png) | ![Certificado de apresentação de criança](docs/imagens/certificado.png) |
+| **Registros** | **Lançamentos financeiros** |
+| ![Apresentações de crianças e 2ª via de certificado](docs/imagens/registros.png) | ![Lançamentos de dízimos, ofertas e despesas, com estorno](docs/imagens/financeiro.png) |
+| **Relatório financeiro (impressão)** | **Fechamento do mês** |
+| ![Relatório financeiro do mês pronto para imprimir](docs/imagens/relatorio-financeiro.png) | ![Fechamento do mês com o histórico e a reabertura](docs/imagens/fechamento-do-mes.png) |
+
+E a API documentada no **Swagger**:
+
+![Swagger da Temple.Api](docs/imagens/swagger.png)
 
 ---
 
